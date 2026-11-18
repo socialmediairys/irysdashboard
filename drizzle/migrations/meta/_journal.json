@@ -78,6 +78,13 @@
       "when": 1793227933897,
       "tag": "0010_normalizar_formatos_editoriais",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1794967000571,
+      "tag": "0011_registrar_aprovacao_ideia_painel",
+      "breakpoints": true
     }
   ]
 }

@@ -3821,6 +3821,10 @@ export type Database = {
           versao_atual: number
         }[]
       }
+      registrar_aprovacao_ideia_painel: {
+        Args: { _versao_id: string }
+        Returns: string
+      }
       retirar_aprovacao: {
         Args: {
           _conteudo_id: string

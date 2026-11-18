@@ -1,4 +1,5 @@
 import { ApprovalActions } from "./ApprovalActions";
+import { RegisterIdeaApproval } from "./RegisterIdeaApproval";
 import { contentDragCheck } from "@/lib/kanban";
 import { statusLabel } from "@/lib/tasks";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -288,6 +289,7 @@ function IdeaBar({ c, ideias, onSent }: { c: Conteudo; ideias: Detail["ideias"];
       {c.status_ideia === "alteracao_solicitada" && last?.comentario && <span className="basis-full text-foreground">Cliente pediu: {last.comentario}</span>}
       {last?.retirada_em && c.status_ideia === "nao_enviada" && <span className="text-muted-foreground">Retirada/reaberta para revisão</span>}
       <ApprovalActions c={c} etapa="ideia" onDone={onSent} />
+      <RegisterIdeaApproval c={c} sent={last} onDone={onSent} />
     </div>
   );
 }

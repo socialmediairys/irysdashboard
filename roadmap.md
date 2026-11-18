@@ -1,5 +1,10 @@
 # Roadmap
 
+## Aprovação da ideia registrada pelo painel
+- [ ] RPC restrita ao administrador da organização, com versão atual e histórico
+- [ ] Botão e confirmação no detalhe; atualizar detalhe e lista
+- [ ] Validar pendência pré-existente, conflitos e bloqueio de cliente; apagar testes
+
 ## Fluxo editorial — melhorias solicitadas
 - [x] Consolidar formato de publicação Vídeo em Reels, preservando registros
 - [x] Enviar ideias elegíveis em lote com resultado individual e proteção contra duplicação
