@@ -58,7 +58,7 @@ export const canWithdrawIdea = (s: IdeaStatus) => ["aguardando", "alteracao_soli
 export const canWithdrawProduction = (s: ContentStatus) => ["com_cliente", "alteracao_solicitada"].includes(s);
 
 export type Conteudo = {
-  id: string; cliente_id: string; titulo: string; data_prevista: string | null; horario: string | null;
+  id: string; org_id?: string | null; cliente_id: string; titulo: string; data_prevista: string | null; horario: string | null;
   canal: string | null; formato: string | null; status: ContentStatus; origem: string;
   calendario_item_id: string | null; pipeline_mes: string | null;
   pilar_id: string | null; tema_id: string | null; mensagem_id: string | null; argumento_id: string | null; evidencia_id: string | null;
