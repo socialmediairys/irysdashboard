@@ -37,6 +37,8 @@ const POS_APROVACAO = ["agendado", "publicado"];
 
 export function contentDragCheck(from: string, to: string): { ok: true } | { ok: false; reason: string } {
   if (from === to) return { ok: true };
+  if ([...CLIENT_ONLY, ...POS_APROVACAO].includes(from) && ["ideia", "planejado", "em_producao", "revisao_interna"].includes(to))
+    return { ok: false, reason: "Retire ou reabra a aprovação no detalhe do conteúdo antes de voltar à edição." };
   if (to === "com_cliente") return { ok: false, reason: "Para enviar ao cliente, use “Enviar ao cliente” no detalhe do conteúdo." };
   if (CLIENT_ONLY.includes(to)) return { ok: false, reason: "Essa etapa depende da avaliação do cliente." };
   if (POS_APROVACAO.includes(to) && !["aprovado", ...POS_APROVACAO].includes(from))

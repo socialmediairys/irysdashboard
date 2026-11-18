@@ -400,7 +400,7 @@ export const getPortalBySlug = createServerFn({ method: "GET" })
       supabaseAdmin.from("topicos_fase").select("id, fase_id, nome, ordem").order("fase_id").order("ordem"),
       supabaseAdmin
         .from("conteudos_cliente")
-        .select("id, topico_id, tipo, titulo, descricao, url, storage_path, storage_bucket, created_at, topicos_fase(nome, fase_id)")
+        .select("id, topico_id, tipo, titulo, descricao, url, storage_path, storage_bucket, ordem, created_at, topicos_fase(nome, fase_id)")
         .eq("cliente_id", cliente.id)
         .order("created_at"),
     ]);
@@ -449,7 +449,7 @@ export const getMeuPortal = createServerFn({ method: "GET" })
       supabaseAdmin.from("topicos_fase").select("id, fase_id, nome, ordem").order("fase_id").order("ordem"),
       supabaseAdmin
         .from("conteudos_cliente")
-        .select("id, topico_id, tipo, titulo, descricao, url, storage_path, storage_bucket, created_at, topicos_fase(nome, fase_id)")
+        .select("id, topico_id, tipo, titulo, descricao, url, storage_path, storage_bucket, ordem, created_at, topicos_fase(nome, fase_id)")
         .eq("cliente_id", cliente.id)
         .order("created_at"),
     ]);
@@ -501,7 +501,7 @@ export const getPortalPreviewByClienteId = createServerFn({ method: "GET" })
       supabaseAdmin.from("topicos_fase").select("id, fase_id, nome, ordem").order("fase_id").order("ordem"),
       supabaseAdmin
         .from("conteudos_cliente")
-        .select("id, topico_id, tipo, titulo, descricao, url, storage_path, storage_bucket, created_at, topicos_fase(nome, fase_id)")
+        .select("id, topico_id, tipo, titulo, descricao, url, storage_path, storage_bucket, ordem, created_at, topicos_fase(nome, fase_id)")
         .eq("cliente_id", data.clienteId)
         .order("created_at"),
     ]);

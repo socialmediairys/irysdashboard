@@ -1,5 +1,10 @@
 # Roadmap
 
+## Monitoring findings
+- [x] Block invalid returns to editing and restore failed optimistic moves
+- [x] Preserve saved material order in all Portal readers
+- [x] Run regression and browser checks; resolve only the two findings
+
 ## Aprovação da ideia registrada pelo painel
 - [x] RPC restrita ao administrador da organização, com versão atual e histórico
 - [x] Botão e confirmação no detalhe; atualizar detalhe e lista

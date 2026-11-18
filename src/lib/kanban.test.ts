@@ -11,6 +11,12 @@ describe("ordem manual", () => {
 });
 
 describe("regras de arraste em Produção", () => {
+  it.each(["com_cliente", "alteracao_solicitada", "aprovado", "agendado", "publicado"])("%s exige retirada ou reabertura antes de voltar à edição", (from) => {
+    for (const to of ["ideia", "planejado", "em_producao", "revisao_interna"]) {
+      expect(contentDragCheck(from, to).ok).toBe(false);
+    }
+    expect(contentDragCheck(from, from).ok).toBe(true);
+  });
   it("não envia ao cliente arrastando", () => expect(contentDragCheck("revisao_interna", "com_cliente").ok).toBe(false));
   it("não aprova arrastando", () => expect(contentDragCheck("com_cliente", "aprovado").ok).toBe(false));
   it("não publica sem aprovação", () => expect(contentDragCheck("em_producao", "publicado").ok).toBe(false));

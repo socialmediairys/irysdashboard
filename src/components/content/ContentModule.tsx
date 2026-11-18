@@ -377,7 +377,11 @@ function ProductionView({ items, cli, open, showClient, preview }: ViewProps & {
     if (to !== me.status) patch.status = to as ContentStatus;
     // otimista: atualiza o cache e grava só o card movido
     qc.setQueriesData<Conteudo[]>({ queryKey: ["conteudos"] }, (old) => old?.map((c) => (c.id === id ? { ...c, ...patch } : c)));
-    await a.update(id, patch);
+    if (!(await a.update(id, patch))) {
+      // Restaura apenas o card movido; não sobrescreve alterações em outros cards.
+      qc.setQueriesData<Conteudo[]>({ queryKey: ["conteudos"] }, (old) => old?.map((c) => (c.id === id ? { ...c, status: me.status, ordem: me.ordem } : c)));
+      a.refresh();
+    }
   };
   const dragging = dragId ? items.find((c) => c.id === dragId) : null;
 
