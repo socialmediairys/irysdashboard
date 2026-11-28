@@ -22,6 +22,7 @@ function motivoProducao(c: Conteudo): string | null {
 
 export function BatchIdeas({ items, scope }: { items: Conteudo[]; scope: string }) {
   const [etapa, setEtapa] = useState<Etapa>("ideias");
+  const [modo, setModo] = useState<"envio" | "administrativa">("envio");
   const [selected, setSelected] = useState<string[]>([]);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -102,15 +103,22 @@ export function BatchIdeas({ items, scope }: { items: Conteudo[]; scope: string 
     } finally { setBusy(false); }
   };
 
-  return <section className="space-y-3 border-y border-border py-3" aria-label="Envio de conteúdos em lote">
-    <div className="flex flex-wrap gap-2" role="group" aria-label="Etapa do envio">
-      <Button size="sm" variant={etapa === "ideias" ? "default" : "outline"} disabled={busy} onClick={() => setEtapa("ideias")}>1. Enviar ideias</Button>
-      <Button size="sm" variant={etapa === "producao" ? "default" : "outline"} disabled={busy} onClick={() => setEtapa("producao")}>2. Enviar arte e legenda</Button>
+  return <section className="space-y-3 border-y border-border py-3" aria-label="Envios e aprovações em lote">
+    <div className="flex flex-wrap gap-2 rounded-lg bg-secondary/50 p-1" role="group" aria-label="Tipo de operação">
+      <Button size="sm" variant={modo === "envio" ? "default" : "ghost"} disabled={busy} onClick={() => { setModo("envio"); setEtapa("ideias"); }}>Enviar ao cliente</Button>
+      <Button size="sm" variant={modo === "administrativa" ? "default" : "ghost"} disabled={busy} onClick={() => { setModo("administrativa"); setEtapa("aprovar_ideia"); }}>Registrar aprovação administrativa</Button>
     </div>
-    <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
-      <span className="text-xs font-medium text-muted-foreground">Aprovação administrativa em lote:</span>
-      {([ ["aprovar_ideia", "Ideias"], ["aprovar_arte", "Artes"], ["aprovar_legenda", "Legendas"], ["aprovar_arte_legenda", "Arte + legenda"] ] as const).map(([valor, rotulo]) =>
-        <Button key={valor} size="sm" variant={etapa === valor ? "default" : "outline"} disabled={busy} onClick={() => setEtapa(valor)}>{rotulo}</Button>)}
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-xs font-medium text-muted-foreground">Etapa:</span>
+      {modo === "envio" ? (
+        <>
+          <Button size="sm" variant={etapa === "ideias" ? "default" : "outline"} disabled={busy} onClick={() => setEtapa("ideias")}>Ideias</Button>
+          <Button size="sm" variant={etapa === "producao" ? "default" : "outline"} disabled={busy} onClick={() => setEtapa("producao")}>Arte e legenda</Button>
+        </>
+      ) : (
+        ([ ["aprovar_ideia", "Ideias"], ["aprovar_arte", "Artes"], ["aprovar_legenda", "Legendas"], ["aprovar_arte_legenda", "Arte + legenda"] ] as const).map(([valor,rotulo]) =>
+          <Button key={valor} size="sm" variant={etapa === valor ? "default" : "outline"} disabled={busy} onClick={() => setEtapa(valor)}>{rotulo}</Button>)
+      )}
     </div>
     <p className="text-xs text-muted-foreground">{aprovacao ? "Selecione os conteúdos ainda pendentes. A aprovação será registrada como decisão administrativa, nunca como clique do cliente." : etapa === "ideias" ? "Selecione as ideias para a primeira aprovação do cliente." : "Selecione conteúdos com ideia aprovada, arte e legenda concluídas para a aprovação final."}</p>
     <div className="flex flex-wrap items-center gap-2">
@@ -124,6 +132,6 @@ export function BatchIdeas({ items, scope }: { items: Conteudo[]; scope: string 
       {!canSelect(c) && <span className="max-w-[45%] text-right text-xs text-muted-foreground">{reason(c)}</span>}
     </label>)}</div>
     {!!results.length && <div role="status" className="space-y-1 text-sm"><p>{results.filter((r) => r.ok).length} concluída(s) · {results.filter((r) => !r.ok).length} com erro</p>{results.filter((r) => !r.ok).map((r) => <p key={r.id} className="text-muted-foreground">{items.find((c) => c.id === r.id)?.titulo ?? r.id}: {r.motivo}</p>)}</div>}
-    <AlertDialog open={confirm} onOpenChange={(open) => !busy && setConfirm(open)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{aprovacao ? `Registrar ${chosen.length} aprovação(ões) administrativa(s)?` : `Enviar ${etapa === "ideias" ? attempt.current?.items.length ?? chosen.length : chosen.length} ${etapa === "ideias" ? "ideia(s)" : "produção(ões) final(is)"}?`}</AlertDialogTitle><AlertDialogDescription>{aprovacao ? `Ação: ${acaoLabel}. Somente versões atuais e pendentes serão aprovadas. A decisão será atribuída ao administrador e registrada no histórico; não equivale à aprovação expressa do cliente. Se algum item mudou, ele será recusado sem interromper os demais.` : etapa === "ideias" ? "Cada ideia será avaliada individualmente pelo cliente e terá sua própria versão." : "Cada arte e legenda será enviada à segunda aprovação. O cliente poderá avaliar cada conteúdo individualmente. Apenas os materiais completos serão enviados."}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel disabled={busy}>Cancelar</AlertDialogCancel><AlertDialogAction disabled={busy} onClick={(e) => { e.preventDefault(); void run(); }}>{busy ? "Enviando…" : "Confirmar envio"}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+    <AlertDialog open={confirm} onOpenChange={(open) => !busy && setConfirm(open)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{aprovacao ? `Registrar ${chosen.length} aprovação(ões) administrativa(s)?` : `Enviar ${etapa === "ideias" ? attempt.current?.items.length ?? chosen.length : chosen.length} ${etapa === "ideias" ? "ideia(s)" : "produção(ões) final(is)"}?`}</AlertDialogTitle><AlertDialogDescription>{aprovacao ? `Ação: ${acaoLabel}. Somente versões atuais e pendentes serão aprovadas. A decisão será atribuída ao administrador e registrada no histórico; não equivale à aprovação expressa do cliente. Se algum item mudou, ele será recusado sem interromper os demais.` : etapa === "ideias" ? "Cada ideia será avaliada individualmente pelo cliente e terá sua própria versão." : "Cada arte e legenda será enviada à segunda aprovação. O cliente poderá avaliar cada conteúdo individualmente. Apenas os materiais completos serão enviados."}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel disabled={busy}>Cancelar</AlertDialogCancel><AlertDialogAction disabled={busy} onClick={(e) => { e.preventDefault(); void run(); }}>{busy ? "Processando…" : (aprovacao ? "Registrar aprovação" : "Confirmar envio")}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
   </section>;
 }

@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Film, GripVertical, Images, Lightbulb, Plus, Search, ListTodo } from "lucide-react";
+import { ChevronLeft, ChevronRight, Film, GripVertical, Images, Lightbulb, Plus, Search, ListTodo, CalendarCheck2, Send, LayoutGrid } from "lucide-react";
 import { DndContext, DragOverlay, PointerSensor, TouchSensor, closestCorners, pointerWithin, type CollisionDetection, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -28,9 +28,13 @@ import { MonthNav, useMonthState } from "./MonthNav";
 import { competencia, monthLabel, parseLocal as _pl } from "@/lib/content";
 
 export type ContentView = "calendario" | "producao" | "aprovacao" | "publicados" | "ideias" | "minha_fila";
-const VIEWS: { key: ContentView; label: string }[] = [
-  { key: "minha_fila", label: "Minha fila" }, { key: "calendario", label: "Calendário" }, { key: "producao", label: "Produção" },
-  { key: "aprovacao", label: "Em aprovação" }, { key: "publicados", label: "Publicados" }, { key: "ideias", label: "Ideias" },
+type MainArea = "producao" | "aprovacoes" | "fechamento";
+const PRODUCTION_VIEWS: { key: ContentView; label: string }[] = [
+  { key: "minha_fila", label: "Minha fila" },
+  { key: "producao", label: "Quadro" },
+  { key: "calendario", label: "Calendário" },
+  { key: "ideias", label: "Banco de ideias" },
+  { key: "publicados", label: "Publicados" },
 ];
 
 /** Um único módulo: as views são recortes da mesma fonte `conteudos`. `clienteId` fixa o filtro (tab do cliente). */
@@ -38,7 +42,8 @@ export function ContentModule({ clienteId, initialView = "calendario", initialOp
   const { data = [], isLoading, error } = useConteudos({ clienteId });
   const { data: clientes = [] } = useClientesLite();
   const nome = useMemo(() => new Map(clientes.map((c) => [c.id, c.nome])), [clientes]);
-  const [view, setView] = useState<ContentView>(initialView);
+  const [area, setArea] = useState<MainArea>(initialView === "aprovacao" ? "aprovacoes" : "producao");
+  const [view, setView] = useState<ContentView>(initialView === "aprovacao" ? "minha_fila" : initialView);
   const [f, setF] = useState({ cliente: "", canal: "", formato: "", status: "", de: "", ate: "", q: "" });
   const [openId, setOpenId] = useState<string | null>(initialOpenId ?? null);
   const [preview, setPreview] = useState<Conteudo | null>(null);
@@ -56,48 +61,94 @@ export function ContentModule({ clienteId, initialView = "calendario", initialOp
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-1 overflow-x-auto rounded-md border border-border bg-card p-0.5">
-          {VIEWS.map((v) => (
-            <button key={v.key} onClick={() => setView(v.key)} className={cn("whitespace-nowrap rounded px-3 py-1.5 text-[13px] transition-colors", view === v.key ? "bg-secondary font-medium text-foreground" : "text-muted-foreground hover:text-foreground")}>{v.label}</button>
+      <header className="space-y-3 rounded-xl border border-border bg-card p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Irys SM · Operação editorial</p>
+            <h2 className="mt-1 text-xl font-semibold tracking-tight">Gestão de conteúdos</h2>
+            <p className="mt-1 max-w-xl text-xs text-muted-foreground">Um fluxo por conteúdo: planejar, aprovar a ideia, produzir, aprovar os materiais, agendar e publicar.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button className={btn} onClick={() => setCreating("ideia")}><Lightbulb size={14} strokeWidth={1.6}/> Nova ideia</button>
+            <button className={btnPrimary} onClick={() => setCreating("conteudo")}><Plus size={14}/> Novo conteúdo</button>
+          </div>
+        </div>
+        <nav className="flex w-full gap-1 overflow-x-auto rounded-lg bg-secondary/50 p-1 sm:w-fit" aria-label="Áreas de gestão de conteúdo">
+          {([ ["producao", "Produção", LayoutGrid], ["aprovacoes", "Aprovações", Send], ["fechamento", "Fechamento mensal", CalendarCheck2] ] as const).map(([id, title, Icon]) => (
+            <button type="button" key={id} onClick={() => setArea(id)} aria-current={area === id ? "page" : undefined}
+              className={cn("flex min-h-11 shrink-0 items-center gap-2 rounded-md px-3 py-2 text-xs font-medium transition",area === id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+              <Icon size={15}/>{title}
+            </button>
           ))}
-        </div>
-        <div className="flex gap-2">
-          <button className={btn} onClick={() => setCreating("ideia")}><Lightbulb size={14} strokeWidth={1.6} /> Ideia</button>
-          <button className={btnPrimary} onClick={() => setCreating("conteudo")}><Plus size={14} /> Conteúdo</button>
-        </div>
-      </div>
+        </nav>
+      </header>
 
-      {clienteId && <><MonthSummary mes={mes} setMes={setMes} items={doMes} /><MonthlyCloseControls clienteId={clienteId} mes={mes} items={doMes} /></>}
+      {clienteId && <MonthSummary mes={mes} setMes={setMes} items={doMes} />}
+      {!clienteId && f.cliente && <MonthNav value={mes} onChange={setMes} />}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative">
+      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3">
+        <div className="relative min-w-[160px] flex-1 sm:flex-none">
           <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar" className={cn(sel, "w-44 pl-7")} />
+          <input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Buscar conteúdos" className={cn(inputCls, "h-10 w-full pl-8 text-sm sm:w-48")} />
         </div>
-        {!clienteId && <select value={f.cliente} onChange={(e) => setF({ ...f, cliente: e.target.value })} className={sel} aria-label="Cliente"><option value="">Todos os clientes</option>{clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select>}
-        <select value={f.canal} onChange={(e) => setF({ ...f, canal: e.target.value })} className={sel} aria-label="Canal"><option value="">Canal</option>{CANAIS.map((x) => <option key={x}>{x}</option>)}</select>
-        <select value={f.formato} onChange={(e) => setF({ ...f, formato: e.target.value })} className={sel} aria-label="Formato"><option value="">Formato</option>{FORMATOS.map((x) => <option key={x}>{x}</option>)}</select>
-        <select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })} className={sel} aria-label="Status"><option value="">Status</option>{CONTENT_STATUS.map((s) => <option key={s} value={s}>{CONTENT_STATUS_LABEL[s]}</option>)}</select>
-        <input type="date" value={f.de} onChange={(e) => setF({ ...f, de: e.target.value })} className={sel} aria-label="De" />
-        <input type="date" value={f.ate} onChange={(e) => setF({ ...f, ate: e.target.value })} className={sel} aria-label="Até" />
+        {!clienteId && <select value={f.cliente} onChange={(e) => setF({ ...f, cliente: e.target.value })} className={cn(sel,"h-10 max-w-full")} aria-label="Cliente"><option value="">Todos os clientes</option>{clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select>}
+        <select value={f.canal} onChange={(e) => setF({ ...f, canal: e.target.value })} className={cn(sel,"h-10")} aria-label="Canal"><option value="">Canal</option>{CANAIS.map((x) => <option key={x}>{x}</option>)}</select>
+        <select value={f.formato} onChange={(e) => setF({ ...f, formato: e.target.value })} className={cn(sel,"h-10")} aria-label="Formato"><option value="">Formato</option>{FORMATOS.map((x) => <option key={x}>{x}</option>)}</select>
+        <select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })} className={cn(sel,"h-10")} aria-label="Status"><option value="">Todos os status</option>{CONTENT_STATUS.map((s) => <option key={s} value={s}>{CONTENT_STATUS_LABEL[s]}</option>)}</select>
+        <input type="date" value={f.de} onChange={(e) => setF({ ...f, de: e.target.value })} className={cn(sel,"h-10")} aria-label="De" />
+        <input type="date" value={f.ate} onChange={(e) => setF({ ...f, ate: e.target.value })} className={cn(sel,"h-10")} aria-label="Até" />
         {Object.values(f).some(Boolean) && <button className={btnGhost} onClick={() => setF({ cliente: "", canal: "", formato: "", status: "", de: "", ate: "", q: "" })}>Limpar</button>}
       </div>
 
-      {!clienteId && f.cliente && <MonthNav value={mes} onChange={setMes} />}
-      {(clienteId || f.cliente) && <BatchIdeas items={filtered.filter((c) => competencia(c) === mes).sort(byOrdem)} scope={`${clienteId ?? f.cliente}:${mes}:${JSON.stringify(f)}`} />}
-
       {isLoading && <div className="text-sm text-muted-foreground">Carregando…</div>}
       {error && <div className="text-sm text-destructive">Não foi possível carregar os conteúdos.</div>}
-      {!isLoading && !error && (
-        <>
+      {!isLoading && !error && area === "producao" && (
+        <section className="space-y-4" aria-label="Produção editorial">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div><h3 className="font-semibold">Produção e acompanhamento</h3><p className="text-xs text-muted-foreground">Encontre o conteúdo e avance pela próxima ação. Para enviar ou aprovar em lote, use Aprovações.</p></div>
+            <div className="flex max-w-full gap-1 overflow-x-auto rounded-lg border border-border bg-card p-1">
+              {PRODUCTION_VIEWS.map((v) => <button type="button" key={v.key} onClick={() => setView(v.key)} className={cn("min-h-9 shrink-0 whitespace-nowrap rounded-md px-3 text-xs",view===v.key?"bg-secondary font-semibold text-foreground":"text-muted-foreground hover:text-foreground")}>{v.label}</button>)}
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {([
+              ["Ações minhas", filtered.filter(c => { const s=etapaMinhaFila(c); return s && s !== "aguardando_cliente"; }).length],
+              ["Com o cliente", filtered.filter(c => etapaMinhaFila(c)==="aguardando_cliente").length],
+              ["Prontos para agendar", filtered.filter(c => etapaMinhaFila(c)==="agendar").length],
+              ["Publicados", filtered.filter(c=>c.status==="publicado").length],
+            ] as const).map(([label,n]) => <div key={label} className="rounded-lg border border-border bg-card p-3"><p className="text-[11px] text-muted-foreground">{label}</p><strong className="mt-1 block text-xl tabular-nums">{n}</strong></div>)}
+          </div>
           {view === "minha_fila" && <MinhaFilaView items={filtered} {...common} />}
           {view === "calendario" && <CalendarView key={clienteId ? mes : "all"} initialMonth={clienteId ? mes : undefined} items={filtered.filter((c) => c.status !== "ideia")} {...common} />}
           {view === "producao" && <ProductionView items={filtered.filter((c) => c.status !== "ideia")} {...common} preview={setPreview} />}
-          {view === "aprovacao" && <ListView items={filtered.filter((c) => APPROVAL_STATUSES.includes(c.status))} empty="Nada aguardando o cliente." {...common} />}
           {view === "publicados" && <ListView items={filtered.filter((c) => c.status === "publicado").reverse()} empty="Nenhum conteúdo publicado ainda." {...common} />}
           {view === "ideias" && <IdeasView items={filtered.filter((c) => c.status === "ideia")} {...common} />}
-        </>
+        </section>
+      )}
+      {!isLoading && !error && area === "aprovacoes" && (
+        <section className="space-y-4" aria-label="Central de aprovações">
+          <div><h3 className="font-semibold">Central de aprovações</h3><p className="mt-1 text-xs text-muted-foreground">Selecione a etapa, escolha os conteúdos elegíveis e envie ou registre sua aprovação em lote. O histórico identifica quem aprovou.</p></div>
+          {(clienteId || f.cliente) ? (
+            <BatchIdeas items={filtered.filter((c) => competencia(c) === mes).sort(byOrdem)} scope={`${clienteId ?? f.cliente}:${mes}:${JSON.stringify(f)}`} />
+          ) : (
+            <div className="rounded-lg border border-dashed border-border p-5 text-sm text-muted-foreground">Selecione um cliente no filtro acima para enviar ou aprovar conteúdos em lote com segurança.</div>
+          )}
+          <div className="space-y-2"><h4 className="text-sm font-semibold">Aguardando avaliação</h4><ListView items={filtered.filter(c => APPROVAL_STATUSES.includes(c.status))} empty="Nenhuma aprovação pendente nos filtros atuais." {...common}/></div>
+        </section>
+      )}
+      {!isLoading && !error && area === "fechamento" && (
+        <section className="space-y-4" aria-label="Fechamento mensal">
+          <div><h3 className="font-semibold">Fechamento mensal</h3><p className="mt-1 text-xs text-muted-foreground">Confirme as entregas e a publicação antes de encerrar um período. Criar outro mês não fecha o anterior.</p></div>
+          {clienteId ? <MonthlyCloseControls clienteId={clienteId} mes={mes} items={doMes} /> : (
+            <div className="rounded-lg border border-dashed border-border p-5 text-sm text-muted-foreground">Abra o conteúdo de um cliente para consultar e concluir o mês. O fechamento é individual por cliente e competência.</div>
+          )}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div className="rounded-lg border p-4"><p className="text-xs text-muted-foreground">Conteúdos do período</p><strong className="text-xl">{doMes.filter(c=>c.status!=="ideia").length}</strong></div>
+            <div className="rounded-lg border p-4"><p className="text-xs text-muted-foreground">Publicados</p><strong className="text-xl">{doMes.filter(c=>c.status==="publicado").length}</strong></div>
+            <div className="rounded-lg border p-4"><p className="text-xs text-muted-foreground">Ainda não publicados</p><strong className="text-xl">{doMes.filter(c=>c.status!=="ideia" && c.status!=="publicado").length}</strong></div>
+          </div>
+          <p className="text-xs text-muted-foreground">A conclusão do mês depende da configuração de fechamento no Supabase. Os números acima descrevem apenas os conteúdos cadastrados, não substituem a conferência do contrato.</p>
+        </section>
       )}
 
       <ContentDetail id={openId} onClose={() => setOpenId(null)} />
