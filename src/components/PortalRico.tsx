@@ -408,13 +408,25 @@ function CronogramasMensais({ clienteId, onOpenMonth }: { clienteId: string; onO
           </div>}
           {ativos.length > 1 && <div className="rounded-lg border border-border bg-card p-3">
             <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Outros planejamentos em andamento</div>
-            <div className="space-y-1">{ativos.slice(1).map((mes) => <button key={mes} type="button" disabled={!onOpenMonth} onClick={() => onOpenMonth?.(mes)} className="flex w-full items-center justify-between rounded-lg px-3 py-3 text-left text-sm hover:bg-secondary disabled:cursor-default"><span>{monthLabel(mes)}</span><span className="text-xs text-muted-foreground">{porMes[mes]} conteúdos · Em andamento</span></button>)}</div>
+            <div className="divide-y divide-border">{ativos.slice(1).map((mes) => <div key={mes} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-1 last:pb-1">
+              <button type="button" disabled={!onOpenMonth} onClick={() => onOpenMonth?.(mes)} className="min-w-0 flex-1 rounded-lg px-2 py-2 text-left hover:bg-secondary disabled:cursor-default">
+                <span className="block text-sm font-medium text-foreground">{monthLabel(mes)}</span>
+                <span className="block text-[11px] text-muted-foreground">{porMes[mes]} conteúdos · Em andamento</span>
+              </button>
+              <button type="button" onClick={() => void copiarLink(mes)} className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground hover:bg-secondary" aria-label={`Copiar link do planejamento de ${monthLabel(mes)}`}><Link2 size={14}/> Copiar link</button>
+            </div>)}</div>
           </div>}
           {historico.length > 0 && <div className="rounded-lg border border-border bg-card">
             <button type="button" onClick={() => setHistoricoAberto((v) => !v)} aria-expanded={historicoAberto} className="flex w-full items-center gap-2 rounded-lg px-3 py-3 text-left text-sm">
               <Archive size={16} className="text-muted-foreground"/><span className="flex-1">Planejamentos finalizados ({historico.length})</span><ChevronDown size={16} className={historicoAberto ? "rotate-180" : ""}/>
             </button>
-            {historicoAberto && <div className="space-y-1 border-t border-border p-2">{historico.map((mes) => <button key={mes} type="button" disabled={!onOpenMonth} onClick={() => onOpenMonth?.(mes)} className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs hover:bg-secondary disabled:cursor-default"><span>{monthLabel(mes)}</span><span className="text-muted-foreground">{porMes[mes]} conteúdos · Finalizado</span></button>)}</div>}
+            {historicoAberto && <div className="divide-y divide-border border-t border-border p-2">{historico.map((mes) => <div key={mes} className="flex flex-wrap items-center justify-between gap-2 px-1 py-2">
+              <button type="button" disabled={!onOpenMonth} onClick={() => onOpenMonth?.(mes)} className="min-w-0 flex-1 rounded-lg px-2 py-2 text-left hover:bg-secondary disabled:cursor-default">
+                <span className="block text-xs font-medium text-foreground">{monthLabel(mes)}</span>
+                <span className="block text-[11px] text-muted-foreground">{porMes[mes]} conteúdos · Finalizado</span>
+              </button>
+              <button type="button" onClick={() => void copiarLink(mes)} className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground hover:bg-secondary" aria-label={`Copiar link do planejamento finalizado de ${monthLabel(mes)}`}><Link2 size={14}/> Copiar link</button>
+            </div>)}</div>}
           </div>}
           <div className="space-y-2"><p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Próximos planejamentos</p>
             {proximos.filter((mes) => !disponiveis.includes(mes)).map((mes) => <div key={mes} className="flex items-center justify-between rounded-lg border border-border/60 px-3 py-2 text-xs text-muted-foreground"><span>{monthLabel(mes)}</span><span className="inline-flex items-center gap-1"><LockKeyhole size={12}/> Em breve</span></div>)}
