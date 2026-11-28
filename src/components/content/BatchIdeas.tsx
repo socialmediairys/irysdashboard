@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Send, CheckCheck, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { canSendProduction, ideaEligible, producaoFaltando, useContentActions, type Conteudo } from "@/lib/content";
+import { canPanelApproveBatchItem } from "@/lib/panel-idea-approval";
 import { toast } from "sonner";
 
 type Result = { id: string; ok: boolean; motivo?: string; versao?: number };
@@ -52,6 +54,27 @@ export function BatchIdeas({ items, scope }: { items: Conteudo[]; scope: string 
   const [showBlocked, setShowBlocked] = useState(false);
   const attempt = useRef<{ key: string; items: { id: string; versao: number }[] } | null>(null);
   const a = useContentActions();
+  const { data: adminOrgIds = [] } = useQuery({
+    queryKey: ["panel-admin-org-ids"],
+    queryFn: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return [] as string[];
+      const [membership, roles] = await Promise.all([
+        supabase.from("memberships").select("org_id, role").eq("user_id", user.id).eq("role", "admin"),
+        supabase.from("user_roles").select("role").eq("user_id", user.id),
+      ]);
+      if (membership.error || roles.error || roles.data.some((r) => r.role === "cliente")) return [] as string[];
+      return membership.data.map((m) => m.org_id);
+    },
+  });
+  const isAdmin = adminOrgIds.length > 0;
+
+  useEffect(() => {
+    if (!isAdmin && modo === "administrativa") {
+      setModo("envio");
+      setEtapa("ideias");
+    }
+  }, [isAdmin, modo]);
 
   useEffect(() => {
     setSelected([]);
@@ -64,12 +87,7 @@ export function BatchIdeas({ items, scope }: { items: Conteudo[]; scope: string 
   const canSelect = (c: Conteudo) => {
     if (etapa === "ideias") return ideaEligible(c);
     if (etapa === "producao") return motivoProducao(c) === null;
-    if (etapa === "aprovar_ideia") return c.status_ideia === "aguardando" && c.ideia_versao_atual > 0;
-    const aguardando = c.status === "com_cliente" && c.versao_atual > 0 && !!c.enviado_cliente_em && c.status_arte !== "alteracao_solicitada" && c.status_legenda !== "alteracao_solicitada";
-    if (!aguardando) return false;
-    if (etapa === "aprovar_arte") return c.status_arte === "pendente";
-    if (etapa === "aprovar_legenda") return c.status_legenda === "pendente";
-    return c.status_arte === "pendente" && c.status_legenda === "pendente";
+    return canPanelApproveBatchItem(!!c.org_id && adminOrgIds.includes(c.org_id), c, etapa);
   };
 
   const reason = (c: Conteudo) =>
@@ -167,9 +185,11 @@ export function BatchIdeas({ items, scope }: { items: Conteudo[]; scope: string 
             <Button size="sm" variant={modo === "envio" ? "default" : "outline"} disabled={busy} onClick={() => { setModo("envio"); setEtapa("ideias"); }}>
               Enviar ao cliente
             </Button>
-            <Button size="sm" variant={modo === "administrativa" ? "default" : "outline"} disabled={busy} onClick={() => { setModo("administrativa"); setEtapa("aprovar_ideia"); }}>
-              Registrar aprovação administrativa
-            </Button>
+            {isAdmin && (
+              <Button size="sm" variant={modo === "administrativa" ? "default" : "outline"} disabled={busy} onClick={() => { setModo("administrativa"); setEtapa("aprovar_ideia"); }}>
+                Registrar aprovação administrativa
+              </Button>
+            )}
           </div>
         </div>
 
