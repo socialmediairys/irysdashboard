@@ -348,21 +348,33 @@ function CronogramasMensais({ clienteId, onOpenMonth }: { clienteId: string; onO
       window.prompt("Copie o link do planejamento:", url);
     }
   };
-  const { data: cronogramas = { contagens: {} as Record<string, number>, fechados: [] as string[] }, isLoading } = useQuery({
+  const { data: cronogramas = { contagens: {} as Record<string, number>, fechados: [] as string[] }, isLoading, isError } = useQuery({
     queryKey: ["cronogramas", clienteId],
     queryFn: async () => {
-      const [conteudos, encerramentos] = await Promise.all([
-        supabase.rpc("portal_conteudos" as never, { _cliente_id: clienteId } as never),
-        supabase.from("fechamentos_mensais" as never).select("mes").eq("cliente_id", clienteId).eq("status", "fechado"),
-      ]);
+      // A lista de conteúdos é a fonte dos meses VISÍVEIS ao cliente.
+      // Fechamento mensal é um sinal explícito, nunca inferido por mês posterior.
+      const conteudos = await supabase.rpc("portal_conteudos" as never, { _cliente_id: clienteId } as never);
       if (conteudos.error) throw conteudos.error;
-      if (encerramentos.error) throw encerramentos.error;
       const rows = ((conteudos.data ?? []) as unknown as { pipeline_mes: string | null; status: string }[]).filter((c) => c.status !== "ideia");
       const contagens: Record<string, number> = {};
       for (const item of rows) {
         if (!item.pipeline_mes) continue;
         const mes = item.pipeline_mes.slice(0, 7);
         contagens[mes] = (contagens[mes] ?? 0) + 1;
+      }
+
+      // Compatibilidade com ambientes em que a migration de fechamento ainda não foi aplicada.
+      // Nesses ambientes, TODOS os meses disponibilizados ficam em andamento.
+      // Não ocultar cronogramas por falta de tabela.
+      const encerramentos = await supabase.from("fechamentos_mensais" as never)
+        .select("mes").eq("cliente_id", clienteId).eq("status", "fechado");
+      if (encerramentos.error) {
+        const codigo = encerramentos.error.code;
+        const mensagem = encerramentos.error.message ?? "";
+        const tabelaAusente = codigo === "42P01" || codigo === "PGRST205"
+          || /could not find the table.*fechamentos_mensais|relation.*fechamentos_mensais.*does not exist/i.test(mensagem);
+        if (!tabelaAusente) throw encerramentos.error;
+        return { contagens, fechados: [] as string[] };
       }
       return { contagens, fechados: ((encerramentos.data ?? []) as { mes: string }[]).map((r) => r.mes.slice(0, 7)) };
     },
@@ -384,7 +396,7 @@ function CronogramasMensais({ clienteId, onOpenMonth }: { clienteId: string; onO
   return (
     <li className="space-y-3 rounded-xl border border-border bg-secondary/40 p-3 sm:p-4">
       <div className="text-sm font-semibold text-foreground">Cronogramas mensais</div>
-      {isLoading ? <p className="text-xs text-muted-foreground">Carregando planejamentos…</p> : disponiveis.length ? (
+      {isLoading ? <p className="text-xs text-muted-foreground">Carregando planejamentos…</p> : isError ? <p className="text-xs text-destructive">Não foi possível carregar os cronogramas. Atualize a página ou entre em contato com a agência.</p> : disponiveis.length ? (
         <>
           {ultimo && <div className="rounded-xl border border-border bg-card p-3">
             <div className="mb-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Último planejamento disponível · em andamento</div>
