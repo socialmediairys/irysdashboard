@@ -343,7 +343,7 @@ function CronogramasMensais({ clienteId, onOpenMonth }: { clienteId: string; onO
     const url = `${window.location.origin}/meu-portal?tab=conteudos&mes=${encodeURIComponent(mes)}`;
     try {
       await navigator.clipboard.writeText(url);
-      window.alert("Link do planejamento copiado. Envie à cliente pelo WhatsApp.");
+      window.alert("Link do planejamento copiado com sucesso.");
     } catch {
       window.prompt("Copie o link do planejamento:", url);
     }
@@ -399,7 +399,7 @@ function CronogramasMensais({ clienteId, onOpenMonth }: { clienteId: string; onO
       {isLoading ? <p className="text-xs text-muted-foreground">Carregando planejamentos…</p> : isError ? <p className="text-xs text-destructive">Não foi possível carregar os cronogramas. Atualize a página ou entre em contato com a agência.</p> : disponiveis.length ? (
         <>
           {ultimo && <div className="rounded-xl border border-border bg-card p-3">
-            <div className="mb-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Último planejamento disponível · em andamento</div>
+            <div className="mb-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Último planejamento disponível</div>
             <button type="button" disabled={!onOpenMonth} onClick={() => onOpenMonth?.(ultimo)} className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg p-2 text-left hover:bg-secondary disabled:cursor-default">
               <span className="font-semibold text-foreground">{monthLabel(ultimo)}</span>
               <span className="flex items-center gap-2 text-xs text-muted-foreground">{porMes[ultimo]} conteúdos <ChevronRight size={16}/></span>
@@ -407,18 +407,18 @@ function CronogramasMensais({ clienteId, onOpenMonth }: { clienteId: string; onO
             <button type="button" onClick={() => void copiarLink(ultimo)} className="mt-2 inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground hover:bg-secondary"><Link2 size={14}/> Copiar link deste planejamento</button>
           </div>}
           {ativos.length > 1 && <div className="rounded-lg border border-border bg-card p-3">
-            <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Outros planejamentos em andamento</div>
+            <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Outros planejamentos disponíveis</div>
             <div className="divide-y divide-border">{ativos.slice(1).map((mes) => <div key={mes} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-1 last:pb-1">
               <button type="button" disabled={!onOpenMonth} onClick={() => onOpenMonth?.(mes)} className="min-w-0 flex-1 rounded-lg px-2 py-2 text-left hover:bg-secondary disabled:cursor-default">
                 <span className="block text-sm font-medium text-foreground">{monthLabel(mes)}</span>
-                <span className="block text-[11px] text-muted-foreground">{porMes[mes]} conteúdos · Em andamento</span>
+                <span className="block text-[11px] text-muted-foreground">{porMes[mes]} conteúdos</span>
               </button>
               <button type="button" onClick={() => void copiarLink(mes)} className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground hover:bg-secondary" aria-label={`Copiar link do planejamento de ${monthLabel(mes)}`}><Link2 size={14}/> Copiar link</button>
             </div>)}</div>
           </div>}
           {historico.length > 0 && <div className="rounded-lg border border-border bg-card">
             <button type="button" onClick={() => setHistoricoAberto((v) => !v)} aria-expanded={historicoAberto} className="flex w-full items-center gap-2 rounded-lg px-3 py-3 text-left text-sm">
-              <Archive size={16} className="text-muted-foreground"/><span className="flex-1">Planejamentos finalizados ({historico.length})</span><ChevronDown size={16} className={historicoAberto ? "rotate-180" : ""}/>
+              <Archive size={16} className="text-muted-foreground"/><span className="flex-1">Outros planejamentos ({historico.length})</span><ChevronDown size={16} className={historicoAberto ? "rotate-180" : ""}/>
             </button>
             {historicoAberto && <div className="divide-y divide-border border-t border-border p-2">{historico.map((mes) => <div key={mes} className="flex flex-wrap items-center justify-between gap-2 px-1 py-2">
               <button type="button" disabled={!onOpenMonth} onClick={() => onOpenMonth?.(mes)} className="min-w-0 flex-1 rounded-lg px-2 py-2 text-left hover:bg-secondary disabled:cursor-default">
