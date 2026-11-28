@@ -3,6 +3,7 @@ import { DndContext, DragOverlay, PointerSensor, TouchSensor, closestCorners, po
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { byOrdem, contentDragCheck, ordemForDrop } from "@/lib/kanban";
 
@@ -67,7 +68,7 @@ export function ContentModule({ clienteId, initialView = "calendario", initialOp
         </div>
       </div>
 
-      {clienteId && <MonthSummary mes={mes} setMes={setMes} items={doMes} />}
+      {clienteId && <><MonthSummary mes={mes} setMes={setMes} items={doMes} /><MonthlyCloseControls clienteId={clienteId} mes={mes} items={doMes} /></>}
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative">
@@ -537,4 +538,45 @@ function MonthSummary({ mes, setMes, items }: { mes: string; setMes: (v: string)
       </div>
     </div>
   );
+}
+
+/** Encerramento explícito: nunca arquiva automaticamente ao criar um mês posterior. */
+function MonthlyCloseControls({ clienteId, mes, items }: { clienteId: string; mes: string; items: Conteudo[] }) {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState<"close" | "reopen" | null>(null);
+  const { data: close, isLoading, error } = useQuery({
+    queryKey: ["fechamento-mensal", clienteId, mes],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("fechamentos_mensais" as never).select("status, fechado_em").eq("cliente_id", clienteId).eq("mes", `${mes}-01`).maybeSingle();
+      if (error) throw error;
+      return data as { status: string; fechado_em: string | null } | null;
+    },
+  });
+  const ativos = items.filter(c => c.status !== "ideia");
+  const pendentes = ativos.filter(c => c.status !== "publicado");
+  const fechado = close?.status === "fechado";
+  const canClose = ativos.length > 0 && pendentes.length === 0;
+  const submit = async () => {
+    if (!confirm || busy) return;
+    setBusy(true);
+    try {
+      const { error } = await supabase.rpc("alterar_fechamento_mensal" as never, {
+        _cliente_id: clienteId, _mes: `${mes}-01`, _fechar: confirm === "close",
+      } as never);
+      if (error) throw error;
+      toast.success(confirm === "close" ? "Mês encerrado. O portal mostrará este cronograma no histórico." : "Mês reaberto. O cronograma voltou aos planejamentos disponíveis.");
+      await qc.invalidateQueries({ queryKey: ["fechamento-mensal", clienteId, mes] });
+      await qc.invalidateQueries({ queryKey: ["cronogramas", clienteId] });
+      setConfirm(null);
+    } catch (err) { toast.error(err instanceof Error ? err.message : "Não foi possível atualizar o fechamento."); }
+    finally { setBusy(false); }
+  };
+  return <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3">
+    <div className="space-y-1"><div className="text-sm font-medium">Fechamento de {monthLabel(mes)}</div>
+      <p className="text-xs text-muted-foreground">{isLoading ? "Verificando…" : error ? "Falha ao consultar fechamento" : fechado ? "Mês fechado e arquivado no portal" : `${ativos.filter(c => c.status === "publicado").length}/${ativos.length} publicações concluídas · ${pendentes.length} pendente(s)`}</p>
+    </div>
+    <button className={btn} disabled={busy || isLoading || !!error || (!fechado && !canClose)} onClick={() => setConfirm(fechado ? "reopen" : "close")}>{fechado ? "Reabrir mês" : "Concluir mês"}</button>
+    <Dialog open={!!confirm} onOpenChange={(open) => !open && !busy && setConfirm(null)}><DialogContent><DialogHeader><DialogTitle>{confirm === "close" ? `Concluir ${monthLabel(mes)}?` : `Reabrir ${monthLabel(mes)}?`}</DialogTitle><DialogDescription>O histórico será mantido. {confirm === "close" ? "Somente meses com todos os conteúdos publicados podem ser encerrados. O cronograma continuará acessível no histórico do cliente." : "O cronograma voltará a aparecer entre os planejamentos em andamento no portal."}</DialogDescription></DialogHeader><div className="flex justify-end gap-2"><button className={btn} disabled={busy} onClick={() => setConfirm(null)}>Cancelar</button><button className={btnPrimary} disabled={busy} onClick={() => void submit()}>{busy ? "Salvando…" : "Confirmar"}</button></div></DialogContent></Dialog>
+  </div>;
 }

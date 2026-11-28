@@ -348,29 +348,35 @@ function CronogramasMensais({ clienteId, onOpenMonth }: { clienteId: string; onO
       window.prompt("Copie o link do planejamento:", url);
     }
   };
-  const { data: porMes = {}, isLoading } = useQuery({
+  const { data: cronogramas = { contagens: {} as Record<string, number>, fechados: [] as string[] }, isLoading } = useQuery({
     queryKey: ["cronogramas", clienteId],
-    // O banco e suas regras de acesso determinam o que está liberado para este cliente.
     queryFn: async () => {
-      const { data: rows, error } = await supabase.rpc("portal_conteudos" as never, { _cliente_id: clienteId } as never);
-      if (error) throw error;
-      const data = ((rows ?? []) as unknown as { pipeline_mes: string | null; status: string }[]).filter((c) => c.status !== "ideia");
-      const meses: Record<string, number> = {};
-      for (const item of (data ?? []) as { pipeline_mes: string | null }[]) {
+      const [conteudos, encerramentos] = await Promise.all([
+        supabase.rpc("portal_conteudos" as never, { _cliente_id: clienteId } as never),
+        supabase.from("fechamentos_mensais" as never).select("mes").eq("cliente_id", clienteId).eq("status", "fechado"),
+      ]);
+      if (conteudos.error) throw conteudos.error;
+      if (encerramentos.error) throw encerramentos.error;
+      const rows = ((conteudos.data ?? []) as unknown as { pipeline_mes: string | null; status: string }[]).filter((c) => c.status !== "ideia");
+      const contagens: Record<string, number> = {};
+      for (const item of rows) {
         if (!item.pipeline_mes) continue;
         const mes = item.pipeline_mes.slice(0, 7);
-        meses[mes] = (meses[mes] ?? 0) + 1;
+        contagens[mes] = (contagens[mes] ?? 0) + 1;
       }
-      return meses;
+      return { contagens, fechados: ((encerramentos.data ?? []) as { mes: string }[]).map((r) => r.mes.slice(0, 7)) };
     },
     staleTime: 15_000,
   });
+  const porMes = cronogramas.contagens;
+  const fechados = new Set(cronogramas.fechados);
   const disponiveis = Object.keys(porMes).filter((mes) => porMes[mes] > 0).sort();
-  const ultimo = disponiveis[disponiveis.length - 1];
-  const anteriores = disponiveis.filter((mes) => mes !== ultimo).reverse();
-  const proximos = ultimo
+  const ativos = disponiveis.filter((mes) => !fechados.has(mes)).reverse();
+  const historico = disponiveis.filter((mes) => fechados.has(mes)).reverse();
+  const ultimo = ativos[0];
+  const proximos = disponiveis.length
     ? Array.from({ length: 3 }, (_, i) => {
-        const [ano, mes] = ultimo.split("-").map(Number);
+        const [ano, mes] = disponiveis[disponiveis.length - 1].split("-").map(Number);
         const d = new Date(ano, mes + i, 1);
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
       })
@@ -378,25 +384,28 @@ function CronogramasMensais({ clienteId, onOpenMonth }: { clienteId: string; onO
   return (
     <li className="space-y-3 rounded-xl border border-border bg-secondary/40 p-3 sm:p-4">
       <div className="text-sm font-semibold text-foreground">Cronogramas mensais</div>
-      {isLoading ? <p className="text-xs text-muted-foreground">Carregando planejamentos…</p> : ultimo ? (
+      {isLoading ? <p className="text-xs text-muted-foreground">Carregando planejamentos…</p> : disponiveis.length ? (
         <>
-          <div className="rounded-xl border border-border bg-card p-3">
-            <div className="mb-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Último planejamento disponível</div>
+          {ultimo && <div className="rounded-xl border border-border bg-card p-3">
+            <div className="mb-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Último planejamento disponível · em andamento</div>
             <button type="button" disabled={!onOpenMonth} onClick={() => onOpenMonth?.(ultimo)} className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg p-2 text-left hover:bg-secondary disabled:cursor-default">
               <span className="font-semibold text-foreground">{monthLabel(ultimo)}</span>
               <span className="flex items-center gap-2 text-xs text-muted-foreground">{porMes[ultimo]} conteúdos <ChevronRight size={16}/></span>
             </button>
             <button type="button" onClick={() => void copiarLink(ultimo)} className="mt-2 inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground hover:bg-secondary"><Link2 size={14}/> Copiar link deste planejamento</button>
-          </div>
-          {anteriores.length > 0 && <div className="rounded-lg border border-border bg-card">
-            <button type="button" onClick={() => setHistoricoAberto((v) => !v)} aria-expanded={historicoAberto} className={`flex w-full items-center gap-2 rounded-lg px-3 py-3 text-left text-sm ${historicoAberto ? "" : "text-foreground"}`} style={historicoAberto ? { background: "#333333", color: "#FFFFFF" } : undefined}>
-              <Archive size={16} className={historicoAberto ? "" : "text-muted-foreground"}/><span className="flex-1">Planejamentos anteriores ({anteriores.length})</span><ChevronDown size={16} className={historicoAberto ? "rotate-180" : ""}/>
-            </button>
-            {historicoAberto && <div className="space-y-1 border-t border-border p-2">{anteriores.map((mes) => <button key={mes} type="button" disabled={!onOpenMonth} onClick={() => onOpenMonth?.(mes)} className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs hover:bg-secondary disabled:cursor-default"><span>{monthLabel(mes)}</span><span className="text-muted-foreground">{porMes[mes]} conteúdos</span></button>)}</div>}
           </div>}
-          <div className="space-y-1">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Próximos planejamentos</p>
-            {proximos.map((mes) => <div key={mes} className="flex items-center justify-between rounded-lg border border-border/60 px-3 py-2 text-xs text-muted-foreground"><span>{monthLabel(mes)}</span><span className="inline-flex items-center gap-1"><LockKeyhole size={12}/> Em breve</span></div>)}
+          {ativos.length > 1 && <div className="rounded-lg border border-border bg-card p-3">
+            <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Outros planejamentos em andamento</div>
+            <div className="space-y-1">{ativos.slice(1).map((mes) => <button key={mes} type="button" disabled={!onOpenMonth} onClick={() => onOpenMonth?.(mes)} className="flex w-full items-center justify-between rounded-lg px-3 py-3 text-left text-sm hover:bg-secondary disabled:cursor-default"><span>{monthLabel(mes)}</span><span className="text-xs text-muted-foreground">{porMes[mes]} conteúdos · Em andamento</span></button>)}</div>
+          </div>}
+          {historico.length > 0 && <div className="rounded-lg border border-border bg-card">
+            <button type="button" onClick={() => setHistoricoAberto((v) => !v)} aria-expanded={historicoAberto} className="flex w-full items-center gap-2 rounded-lg px-3 py-3 text-left text-sm">
+              <Archive size={16} className="text-muted-foreground"/><span className="flex-1">Planejamentos finalizados ({historico.length})</span><ChevronDown size={16} className={historicoAberto ? "rotate-180" : ""}/>
+            </button>
+            {historicoAberto && <div className="space-y-1 border-t border-border p-2">{historico.map((mes) => <button key={mes} type="button" disabled={!onOpenMonth} onClick={() => onOpenMonth?.(mes)} className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs hover:bg-secondary disabled:cursor-default"><span>{monthLabel(mes)}</span><span className="text-muted-foreground">{porMes[mes]} conteúdos · Finalizado</span></button>)}</div>}
+          </div>}
+          <div className="space-y-2"><p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Próximos planejamentos</p>
+            {proximos.filter((mes) => !disponiveis.includes(mes)).map((mes) => <div key={mes} className="flex items-center justify-between rounded-lg border border-border/60 px-3 py-2 text-xs text-muted-foreground"><span>{monthLabel(mes)}</span><span className="inline-flex items-center gap-1"><LockKeyhole size={12}/> Em breve</span></div>)}
           </div>
         </>
       ) : <p className="text-xs text-muted-foreground">Nenhum planejamento disponibilizado ainda.</p>}
