@@ -1,14 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
-import { SprintsBoard } from "@/components/SprintsBoard";
+import { OperationHub } from "@/components/operation/OperationHub";
 
 export const Route = createFileRoute("/_authenticated/admin/sprints")({
-  validateSearch: z.object({ task: z.string().optional() }),
-  head: () => ({ meta: [{ title: "Sprints — Irys" }, { name: "description", content: "Tarefas e sprints da equipe." }] }),
-  component: SprintsRoute,
+  validateSearch: z.object({
+    task: z.string().optional(),
+    area: z.enum(["tarefas", "producao", "aprovacoes"]).optional(),
+  }),
+  head: () => ({
+    meta: [
+      { title: "Operação — Irys" },
+      { name: "description", content: "Tarefas, produção editorial e aprovações em uma única central." },
+    ],
+  }),
+  component: OperacaoRoute,
 });
 
-function SprintsRoute() {
-  const { task } = Route.useSearch();
-  return <SprintsBoard key={task ?? "board"} initialTaskId={task} />;
+function OperacaoRoute() {
+  const { task, area } = Route.useSearch();
+  return <OperationHub area={area ?? "tarefas"} task={task} />;
 }
