@@ -1,602 +1,133 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, useMemo } from "react";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { useMemo, useState } from "react";
+import { Check, ClipboardCheck, Copy, Download, FileSignature, LockKeyhole, Printer, ReceiptText, RotateCcw, ScanFace, ShieldCheck, type LucideIcon } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { FileText, Shield, Cookie, FileSignature, Download, Copy, Check } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/admin/juridico")({
-  head: () => ({
-    meta: [
-      { title: "Jurídico — Irys OS" },
-      { name: "description", content: "Documentos jurídicos: Termos de Uso, Política de Privacidade, Cookies e Contrato de Licença." },
-    ],
-  }),
+  head: () => ({ meta: [{ title: "Jurídico | Biblioteca de modelos — Irys SM" }] }),
   component: JuridicoPage,
 });
 
-type DocKey = "termos" | "privacidade" | "cookies" | "contrato";
-
-const EMPRESA = {
-  razao: "Thamirys Santos Aguiar Tonial",
-  marca: "Irys Social Media",
-  produto: "Irys OS",
-  cnpj: "48.315.622/0001-35",
-  email: "iryssocialmedia@gmail.com",
-  cidade: "Florianópolis",
-  uf: "SC",
-  pais: "Brasil",
-  versao: "1.0",
-  atualizado: "Julho de 2026",
+type ModelKey = "contrato" | "nda" | "imagem" | "direitos" | "lgpd" | "fiscal";
+type Model = { title: string; description: string; source: string; icon: LucideIcon; text: string };
+const MODELS: Record<ModelKey, Model> = {
+  contrato: { title: "Contrato de prestação de serviços", description: "Modelo-padrão de gestão de redes sociais enviado por você.", source: "Contrato padrão original (DOCX), com dados da contratada convertidos em campos.", icon: FileSignature, text: "[RAZÃO SOCIAL DA CONTRATADA], pessoa jurídica de direito privado (MEI), inscrita no CNPJ/ME sob o no [CNPJ DA CONTRATADA], com sede na [ENDEREÇO DA CONTRATADA], neste ato representada por sua titular, [REPRESENTANTE LEGAL DA CONTRATADA], inscrita no CPF/MF sob o no [CPF DA REPRESENTANTE], telefone [TELEFONE DA CONTRATADA] e e-mail [E-MAIL DA CONTRATADA], doravante denominada CONTRATADA.\n\n[NOME COMPLETO OU RAZÃO SOCIAL DO CONTRATANTE], [PESSOA FÍSICA OU JURÍDICA], inscrita(o) no [CPF OU CNPJ] sob o no [NÚMERO DO DOCUMENTO], com endereço em [ENDEREÇO COMPLETO, No, COMPLEMENTO, BAIRRO, CIDADE/UF E CEP], telefone [TELEFONE], e-mail [E- MAIL], neste ato representada(o), quando aplicável, por [NOME DO REPRESENTANTE LEGAL], doravante denominada(o) CONTRATANTE.\n\nPor este instrumento particular resolvem as partes livremente celebrar o presente contrato de prestação de serviços, nos termos das condições abaixo expostas.\n\n1. DO OBJETO\n\n1.1 O presente instrumento tem como objeto a prestação de serviços profissionais de gestão de\n\nconteúdo orgânico para o perfil [@USUÁRIO DO INSTAGRAM] da rede social Instagram, de\n\ntitularidade da CONTRATANTE.\n\n1.2 O pacote de social media inclui planejamento mensal de conteúdo para o perfil; redação dos\n\ntextos e legendas (copywriting) a partir de informações fornecidas ou aprovadas pela\n\nCONTRATANTE; criação de peças gráficas e edição simples de fotos ou vídeos encaminhados pela CONTRATANTE; organização do calendário editorial; e criação e publicação de [QUANTIDADE DE POSTAGENS MENSAIS] postagens por mês no feed do Instagram. Formatos e distribuição no calendário serão definidos de comum acordo.\n\n1.3 Não estão incluídos no valor contratado: atendimento ou resposta a comentários e mensagens\n\ndiretas; stories adicionais; cobertura presencial de eventos; captação presencial de fotos ou vídeos; gestão de anúncios e tráfego pago; gestão de outras redes sociais; criação de identidade visual completa; e entregas extras não descritas na cláusula 1.2. Qualquer item adicional dependerá de orçamento e aceite específicos.\n\n1.4 Os conteúdos serão encaminhados para aprovação da CONTRATANTE, sempre que possível, com antecedência de até 48 (quarenta e oito) horas da publicação prevista. A CONTRATANTE deverá comunicar ajustes necessários em até 24 (vinte e quatro) horas antes do horário agendado. A ausência de aprovação ou a solicitação de alterações fora desse prazo poderá exigir reagendamento, conforme disponibilidade de calendário. Não se presume aprovação pelo silêncio.\n\n1.5 Serviços não previstos neste instrumento deverão ser negociados previamente por escrito. A\n\nrealização eventual de uma atividade extra, por liberalidade da CONTRATADA, não modifica\n\nautomaticamente o escopo mensal contratado.\n\n2. DAS OBRIGAÇÕES\n\n2.1 A CONTRATANTE deverá fornecer à CONTRATADA todas as informações necessárias à realização do serviço, devendo especificar os detalhes questionados no briefing com vistas à ideal consecução do trabalho.\n\n2.2 A CONTRATANTE é responsável pelo envio dos elementos solicitados para o início e manutenção do projeto, em suporte digital, dentro do período máximo de 05 (cinco) dias úteis antes da data prevista para a primeira publicação. Transcorrido este prazo, a CONTRATADA não se responsabiliza pela não publicação da campanha objeto de cronograma no prazo acertado.\n\n2.3 A CONTRATANTE se responsabiliza por fornecer à CONTRATADA, de acordo com a periodicidade acordada, a validação para planejamento das postagens do mês seguinte de todos os textos atualizados, das ideias propostas e de eventuais imagens a serem veiculadas nos materiais on-line com antecedência mínima de 05 (cinco) dias úteis do final do mês corrente.\n\n2.4 A CONTRATANTE deverá efetuar o pagamento pelos serviços prestados na forma e condições estabelecidas na Cláusula Terceira.\n\n2.5 A CONTRATANTE é responsável pelo pagamento direto do valor de mídia a ser utilizado em anúncios e tráfego pago, conforme pré-definido pelas partes, este não incluso no orçamento integrante do presente instrumento. Fica expressamente ajustado que a CONTRATADA não funcionará como intermediadora financeira de pagamentos perante terceiros fornecedores (Meta Ads/Instagram), cabendo à CONTRATANTE cadastrar suas próprias formas de pagamento diretamente nas plataformas.\n\n2.6 A CONTRATADA deverá prestar os serviços solicitados pela CONTRATANTE conforme descritivo, especificações e cronograma previstos na Cláusula Primeira, limitados estritamente à gestão de conteúdo orgânico, criação de artes e textos para o Instagram, sem obrigatoriedade de suporte ou respostas em mensagens diretas (Direct) ou comentários.\n\n2.7 A CONTRATANTE fica ciente de que eventual prorrogação de prazo na entrega do serviço ou\n\ndeficiência de prestação, derivada de conduta dolosa ou culposa atribuída a ela, não enseja\n\nresponsabilização da CONTRATADA, tais como não aprovação ou pedido de refação do conteúdo em tempo hábil, não injeção de verba de marketing para impulsionamento e outros.\n\n2.8 É de responsabilidade da CONTRATADA o estudo do conceito, ideia, marca, produto ou serviço a difundir, criando as estratégias de marketing que considerar mais adequadas no Instagram, visando o mercado e à sua concorrência, e repassar tais informações à CONTRATANTE antes do início do projeto, estando seu início condicionado à anuência desta.\n\n2.9 Salvo previsão em contrário, presume-se ser de inteira responsabilidade da CONTRATADA o\n\ndesenvolvimento de artes publicitárias e de quaisquer outros conteúdos que serão veiculados por ela no Instagram da CONTRATANTE durante o período de vigência deste contrato.\n\n2.10 É dever da CONTRATADA a execução do plano de ação, incluindo elaboração de cronograma e realização das peças (produção) destinadas à veiculação orgânica no perfil da CONTRATANTE.\n\n2.11 A CONTRATADA empregará diligência técnica e profissional na execução do serviço,\n\ncaracterizado como obrigação de meio, sem garantia de número mínimo de seguidores, alcance,\n\nvendas, contatos ou faturamento. Cada parte responderá por sua conduta na forma da legislação\n\naplicável.\n\n2.12 A CONTRATANTE é livre para sugerir ou produzir todo e qualquer conteúdo informativo em suas páginas de forma paralela ao trabalho profissional, sendo integralmente responsável pelos efeitos provenientes destas informações, respondendo civil e criminalmente por atos contrários à lei, notadamente por eventual violação ao direito do consumidor, às leis protetivas da criança e do adolescente e que possam, por ventura, configurar lesão aos dados pessoais e imagem de terceiros.\n\n2.13 A CONTRATADA poderá recusar a produção ou a publicação de conteúdo que apresente indícios razoáveis de ilegalidade, violação de direitos de terceiros ou descumprimento de regras profissionais aplicáveis à atividade da CONTRATANTE, comunicando os motivos e propondo adequações quando possível.\n\n2.14 Em caso de descumprimento contratual relevante, a parte prejudicada notificará a outra,\n\nsempre que a natureza da infração permitir, concedendo prazo de 05 (cinco) dias úteis para\n\ncorreção. Não sanado o descumprimento, poderá ocorrer rescisão motivada, sem prejuízo da\n\ncobrança dos serviços realizados e de perdas e danos comprovados, quando cabíveis.\n\n2.15 A CONTRATADA se obriga a manter absoluto sigilo sobre as operações, dados, materiais, faturamento e documentos da CONTRATANTE, mesmo após a conclusão dos serviços ou do término da relação contratual.\n\n2.16 Os contratos, informações, dados, materiais e documentos inerentes à CONTRATANTE ou a seus clientes deverão ser utilizados pela CONTRATADA, por seus funcionários ou terceirizados, estritamente\n\npara cumprimento dos serviços solicitados pela CONTRATANTE, sendo vedada a comercialização ou utilização para outros fins, salvo na hipótese do item 2.17.\n\n2.17 A CONTRATANTE autoriza a CONTRATADA a exibir, exclusivamente em portfólio profissional, as peças publicadas em seus canais públicos, desde que não haja divulgação de dados sigilosos, dados pessoais não autorizados ou informações comerciais confidenciais. A utilização de resultados não públicos dependerá de autorização específica.\n\n2.18 As peças finais entregues e quitadas poderão ser utilizadas pela CONTRATANTE em seus\n\npróprios canais e materiais de comunicação. Arquivos-fonte/editáveis, recursos licenciados e\n\nmateriais de terceiros não estão automaticamente incluídos na entrega e dependerão de contratação ou licença própria, quando aplicável.\n\n3. DO PREÇO E FORMA DE PAGAMENTO\n\n3.1 Remuneração mensal: Pela prestação dos serviços descritos na cláusula 1.2, a CONTRATANTE pagará à CONTRATADA a quantia de [VALOR MENSAL EM R$] ([VALOR POR EXTENSO]) por mês, com vencimento todo dia [DIA DO VENCIMENTO] do mês [CORRENTE OU SUBSEQUENTE À PRESTAÇÃO DOS SERVIÇOS], mediante PIX ou transferência à conta indicada pela CONTRATADA.\n\n3.2 Reajuste anual: O valor mensal poderá ser reajustado após o intervalo mínimo de 12 (doze)\n\nmeses, contados do início da vigência contratual ou do último reajuste, conforme [PERCENTUAL OU ÍNDICE DE REAJUSTE ACORDADO]. Qualquer alteração extraordinária do valor ou do escopo dependerá de ajuste escrito entre as partes, respeitada a legislação aplicável.\n\n3.3 Natureza da remuneração: O valor contratado remunera exclusivamente a prestação dos serviços descritos, não caracterizando sociedade, parceria comercial, comissão por vendas, participação nos lucros ou remuneração variável vinculada a resultados comerciais da CONTRATANTE.\n\n3.4 Serviços adicionais: Demandas além do limite de [QUANTIDADE DE POSTAGENS MENSAIS]\n\npostagens por mês, campanhas especiais, gerenciamento de mídia paga ou entregas não previstas na cláusula 1.2 serão objeto de orçamento prévio e somente serão executadas após concordância das partes.\n\n3.5 Atraso no pagamento: Sobre mensalidades vencidas e não pagas poderão incidir multa moratória de 2% (dois por cento) sobre o valor em atraso e juros de mora de 1% (um por cento) ao mês, calculados proporcionalmente, observados os limites legais aplicáveis.\n\n4. DA RESCISÃO CONTRATUAL\n\n4.1 O contrato poderá ser encerrado por acordo escrito entre as partes, pelo término da vigência sem renovação, por descumprimento contratual relevante ou por outras hipóteses admitidas em lei.\n\n4.2 Em caso de atraso de pagamento superior a 15 (quinze) dias, a CONTRATADA poderá suspender a publicação de novos conteúdos, mediante comunicação à CONTRATANTE, até a regularização. Persistindo a inadimplência após notificação, poderá rescindir o contrato e cobrar os valores devidos pelos serviços prestados.\n\n4.3 Caso a CONTRATANTE encerre imotivadamente o contrato antes do fim do período inicial\n\nestabelecido na cláusula 5.1, deverá comunicar a decisão por escrito e pagar os serviços realizados, além de multa compensatória de 30% (trinta por cento) sobre as mensalidades vincendas até o término do período inicial, observada a proporcionalidade e a legislação aplicável.\n\n4.4 A CONTRATADA poderá encerrar a relação contratual nas condições previstas neste instrumento, preservando a obrigação de entregar à CONTRATANTE, ao término, os acessos, materiais e informações que lhe pertençam e estejam sob sua guarda, sem incluir arquivos editáveis ou recursos de terceiros não contratados.\n\n4.5 Após o período inicial, qualquer das partes poderá comunicar sua intenção de não renovar, com antecedência mínima de 30 (trinta) dias da data de renovação, mantendo-se devidos os valores relativos aos serviços efetivamente executados.\n\n5. DO PRAZO DE VIGÊNCIA\n\n5.1 O presente contrato vigorará por [PRAZO INICIAL, EM MESES] a partir de [DATA DE INÍCIO],\n\ncom renovação automática por períodos iguais, salvo aviso escrito de qualquer das partes com\n\nantecedência mínima de 30 (trinta) dias antes da data da renovação.\n\n5.2 Este instrumento regerá os serviços aqui definidos a partir de [DATA DE INÍCIO], sem efeitos\n\nretroativos. Se já existir contrato entre as partes, sua substituição ou alteração deverá ser\n\nexpressamente indicada e acordada por escrito, preservando-se as obrigações anteriores já vencidas. As partes elegem o foro de [CIDADE/UF], ressalvadas as regras legais de competência obrigatória, para resolução de controvérsias deste instrumento.\n\nAplicam-se, no que couber, o Código Civil, a Lei no 9.610/1998 (direitos autorais) e a Lei no\n\n13.709/2018 (LGPD), bem como outras normas pertinentes à atividade e aos serviços efetivamente prestados.\n\nE, por assim estarem justos e acordados, firmam o presente contrato em duas vias de igual teor e forma.\n\n[CIDADE/UF], [DIA] de [MÊS] de [ANO].\n\n_________________________________                        _________________________________\n\nCONTRATANTE                                                               CONTRATADA\n\n[NOME COMPLETO OU RAZÃO SOCIAL]                      [RAZÃO SOCIAL DA CONTRATADA]\n\nRepresentante: [NOME, SE APLICÁVEL]                        CNPJ: [CNPJ DA CONTRATADA]\n\nTESTEMUNHA 1: ______________________________ CPF: __________________________\n\nTESTEMUNHA 2: ______________________________ CPF: __________________________\n\n | CONTRATO DE PRESTAÇÃO DE SERVIÇO; GESTÃO DE REDES SOCIAIS" },
+  nda: { title: "Termo de confidencialidade", description: "NDA e proteção de informações, acessos e estratégias.", source: "Minuta original fornecida por você.", icon: ShieldCheck, text: "MINUTA PARA ADAPTAÇÃO E REVISÃO JURÍDICA. Não utilizar sem conferir as condições reais e o contrato principal.\n\nPARTE REVELADORA: [NOME / CNPJ / ENDEREÇO]. PARTE RECEPTORA: [NOME / CNPJ / ENDEREÇO]. Finalidade da troca: [PROJETO / CONTRATAÇÃO].\n\n1. Informações confidenciais\n\nSão confidenciais as informações não públicas identificadas ou razoavelmente reconhecidas como sigilosas, incluindo estratégias, relatórios, dados de clientes, preços internos, arquivos e credenciais, compartilhadas para a finalidade descrita.\n\n2. Obrigações\n\nA parte receptora utilizará as informações somente para a finalidade autorizada; limitará acesso a quem precisar conhecê-las; adotará medidas proporcionais de proteção; não divulgará a terceiros sem autorização prévia, salvo hipóteses legais.\n\n3. Exceções\n\nNão se consideram confidenciais informações comprovadamente públicas sem violação, já conhecidas licitamente, obtidas legitimamente de terceiros ou desenvolvidas de modo independente. Divulgação obrigatória por lei deverá observar comunicação prévia, quando permitida.\n\n4. Prazo e devolução\n\nVigência do instrumento: [ ]. Dever de sigilo após término: [PRAZO JUSTIFICADO]. Após solicitação ou encerramento, devolver ou eliminar informações na medida permitida por lei, contratos e requisitos técnicos, com exceções documentadas.\n\n5. Dados pessoais e terceiros\n\nQuando houver dados pessoais, as partes cumprirão suas obrigações conforme LGPD e acordos específicos. Subcontratados com acesso deverão estar vinculados a dever de confidencialidade adequado.\n\n6. Responsabilidade e foro\n\nEventuais violações e reparações serão avaliadas conforme legislação e prova de danos. Foro/solução de conflitos: [ANALISAR CASO].\n\n[CIDADE/UF], [DIA] de [MÊS] de [ANO].\n\n_________________________________                        _________________________________\n\nCONTRATANTE                                                               CONTRATADA\n\n[NOME COMPLETO OU RAZÃO SOCIAL]                      [RAZÃO SOCIAL DA CONTRATADA]\n\nRepresentante: [NOME, SE APLICÁVEL]                        CNPJ: [CNPJ DA CONTRATADA]\n\nTESTEMUNHA 1: ______________________________ CPF: __________________________\n\nTESTEMUNHA 2: ______________________________ CPF: __________________________\n\n | TERMO DE CONFIDENCIALIDADE; GESTÃO DE REDES SOCIAIS" },
+  imagem: { title: "Autorização de imagem e voz", description: "Uso de imagem, depoimentos e gravações.", source: "Minuta original fornecida por você.", icon: ScanFace, text: "MINUTA PARA ADAPTAÇÃO E REVISÃO JURÍDICA. Não utilizar sem conferir as condições reais e o contrato principal.\n\nAUTORIZANTE: [NOME], [CPF, SE NECESSÁRIO], [CONTATO]. RESPONSÁVEL PELA DIVULGAÇÃO: [CLIENTE/EMPRESA], [CNPJ/CONTATO]. PRODUTORA/OPERADORA DE COMUNICAÇÃO (SE APLICÁVEL): [AGÊNCIA / DADOS].\n\n1. Conteúdo autorizado\n\nAutorizo a utilização dos seguintes materiais em que apareço ou minha voz/depoimento: [DESCREVER ARQUIVOS, GRAVAÇÕES, CONTEXTO E EVENTUAIS LIMITAÇÕES].\n\n2. Finalidade, canais e território\n\nFinalidade específica: [ ]. Canais e formatos: [Instagram, site, portfólio, anúncios? ESPECIFICAR]. Alcance geográfico: [ ]. Permitida ou não a edição: [LIMITES]. Uso em mídia paga: [SIM/NÃO].\n\n3. Prazo e condições\n\nPeríodo de autorização: [INÍCIO/FIM OU CRITÉRIO]. Contraprestação, se houver: [ ]. Não se presume autorização para usos diferentes do descrito.\n\n4. Dados pessoais e exercício de direitos\n\nO tratamento de imagem/voz e eventuais dados pessoais observará informação clara sobre finalidade, responsáveis e canal para solicitações: [CONTATO]. Pedidos de retirada serão analisados conforme a base legal e os limites aplicáveis, inclusive materiais já distribuídos ou obrigações de conservação.\n\n5. Declarações\n\nDeclaro ter recebido explicações claras e ter oportunidade de esclarecer dúvidas. Para menores de idade ou situações que exijam representante legal, adaptar a identificação e obter as autorizações cabíveis.\n\nLocal/data: [ ]. Assinatura do(a) autorizante: __________________  Responsável/representante (se aplicável): __________________\n\n[CIDADE/UF], [DIA] de [MÊS] de [ANO].\n\n_________________________________                        _________________________________\n\nCONTRATANTE                                                               CONTRATADA\n\n[NOME COMPLETO OU RAZÃO SOCIAL]                      [RAZÃO SOCIAL DA CONTRATADA]\n\nRepresentante: [NOME, SE APLICÁVEL]                        CNPJ: [CNPJ DA CONTRATADA]\n\nTESTEMUNHA 1: ______________________________ CPF: __________________________\n\nTESTEMUNHA 2: ______________________________ CPF: __________________________\n\n | CONTRATO DE PRESTAÇÃO DE SERVIÇO; GESTÃO DE REDES SOCIAIS" },
+  direitos: { title: "Checklist de direitos autorais", description: "Verificação de licenças e permissões antes da publicação.", source: "Checklist interno original fornecido por você.", icon: ClipboardCheck, text: "Checklist de direitos autorais, licenças e compliance\n\nVerificação pré-publicação de vídeos, fotos, músicas, fontes, imagens e conteúdo setorial.\n\nAntes de usar um material\n\n□ Identificar autoria e origem do arquivo\n\n□ Confirmar licença, termos de uso e permissão comercial\n\n□ Checar direito de imagem/voz das pessoas identificáveis\n\n□ Avaliar marcas de terceiros, locais privados e informações confidenciais\n\n□ Validar se a música permite uso comercial e no formato/plataforma planejada\n\n□ Conferir validade de depoimentos e alegações técnicas\n\n□ Confirmar regras do conselho ou órgão regulador aplicável\n\n□ Arquivar evidência de licença/consentimento e suas restrições\n\n□ Conferir se arquivos-fonte/recursos pagos fazem parte do escopo contratual\n\nFicha de material\n\nDecisão\n\nSituação: [LIBERADO / AJUSTAR / NÃO PUBLICAR]. Validador: [ ]. Data: [ ]. Observações: [ ].\n\nConteúdo / ID | Material e origem | Licença / autorização | Restrições | Link de prova\n[Preencher] | [Preencher] | [Preencher] | [Preencher] | [Preencher]\n[Preencher] | [Preencher] | [Preencher] | [Preencher] | [Preencher]\n[Preencher] | [Preencher] | [Preencher] | [Preencher] | [Preencher]\n[Preencher] | [Preencher] | [Preencher] | [Preencher] | [Preencher]\n[Preencher] | [Preencher] | [Preencher] | [Preencher] | [Preencher]\n[Preencher] | [Preencher] | [Preencher] | [Preencher] | [Preencher]\n[Preencher] | [Preencher] | [Preencher] | [Preencher] | [Preencher]\n[Preencher] | [Preencher] | [Preencher] | [Preencher] | [Preencher]" },
+  lgpd: { title: "Procedimento LGPD", description: "Conferência dos tratamentos e responsabilidades.", source: "Procedimento interno original fornecido por você.", icon: LockKeyhole, text: "Procedimento LGPD para operação de Social Media\n\nControle de boas práticas: não substitui mapeamento jurídico da operação nem política de privacidade ao público.\n\nMapa das atividades com dados pessoais\n\nExemplos de atividades a mapear (não bases legais presumidas): leads recebidos, mensagens, fotos/depoimentos, planilhas de contatos, pixels, relatórios e acesso às contas do cliente.\n\nPapéis e fundamentos\n\n01. Quem determina as finalidades e meios de cada tratamento?\nResposta: [PREENCHER]\n\n02. Há contrato ou instruções documentadas entre cliente e Irys?\nResposta: [PREENCHER]\n\n03. Qual base legal se aplica a CADA tratamento, validada conforme o caso?\nResposta: [PREENCHER]\n\n04. Há dados sensíveis, menores ou informações de saúde? Quais controles adicionais?\nResposta: [PREENCHER]\n\n05. Quais terceiros/plataformas têm acesso e onde os dados são armazenados?\nResposta: [PREENCHER]\n\nControles operacionais\n\nVerificação\n\n□ Minimização: coletar apenas o necessário\n\n□ Pastas com acesso por função e MFA\n\n□ Registros de autorização e direitos de imagem\n\n□ Política de retenção e eliminação aprovada\n\n□ Não publicar depoimentos ou dados de saúde sem avaliação específica\n\n□ Procedimento de pedidos de titulares e encaminhamento ao responsável\n\n□ Procedimento de incidente e comunicação ao responsável pelo tratamento\n\n□ Revisão de transferências/compartilhamentos com ferramentas\n\nRegistro de incidentes e solicitações\n\nResponsáveis\n\nContato do cliente: [ ]. Contato da Irys: [ ]. Revisão jurídica/privacidade realizada em: [ ].\n\nAtividade | Dados | Finalidade | Responsável / operador | Base legal a avaliar\n[Preencher] | [Preencher] | [Preencher] | [Preencher] | [Preencher]\n[Preencher] | [Preencher] | [Preencher] | [Preencher] | [Preencher]\n[Preencher] | [Preencher] | [Preencher] | [Preencher] | [Preencher]\n[Preencher] | [Preencher] | [Preencher] | [Preencher] | [Preencher]\n[Preencher] | [Preencher] | [Preencher] | [Preencher] | [Preencher]\n[Preencher] | [Preencher] | [Preencher] | [Preencher] | [Preencher]\n[Preencher] | [Preencher] | [Preencher] | [Preencher] | [Preencher]\n\nData | Categoria | Dados afetados | Encaminhamento | Desfecho\n[Preencher] | [Preencher] | [Preencher] | [Preencher] | [Preencher]\n[Preencher] | [Preencher] | [Preencher] | [Preencher] | [Preencher]\n[Preencher] | [Preencher] | [Preencher] | [Preencher] | [Preencher]\n[Preencher] | [Preencher] | [Preencher] | [Preencher] | [Preencher]\n[Preencher] | [Preencher] | [Preencher] | [Preencher] | [Preencher]" },
+  fiscal: { title: "Checklist fiscal e notas", description: "Controle de emissão e enquadramento fiscal.", source: "Checklist administrativo original fornecido por você.", icon: ReceiptText, text: "Checklist fiscal e de emissão de nota\n\nControle administrativo. Enquadramento e autorização para a atividade devem ser confirmados com contador.\n\nCadastro e enquadramento\n\n01. Razão social, CNPJ, endereço, contato e atividade econômica (CNAE)\nResposta: [PREENCHER]\n\n02. Natureza jurídica e regime tributário confirmados por contador\nResposta: [PREENCHER]\n\n03. A atividade efetivamente prestada é permitida no enquadramento atual?\nResposta: [PREENCHER]\n\n04. Município e sistema de emissão de NFS-e aplicável\nResposta: [PREENCHER]\n\n05. Dados de tomador necessários na NFS-e\nResposta: [PREENCHER]\n\n06. Serviços prestados e discriminação correta da nota\nResposta: [PREENCHER]\n\nRotina mensal\n\n□ Conferir contrato, valores e vencimento\n\n□ Confirmar entrega/competência conforme regra aplicável\n\n□ Emitir NFS-e no ambiente competente\n\n□ Enviar nota e informações de pagamento pelo canal combinado\n\n□ Registrar data de emissão, número, valor e pagamento\n\n□ Conciliar recebimentos e obrigações tributárias\n\nControle\n\nAtenção: MEI, possibilidade de enquadramento e exigências de nota fiscal não devem ser presumidos a partir do nome “Social Media”. Confirmar com profissional contábil competente.\n\nCliente | Competência | Nota nº | Valor | Emitida / paga\n[Preencher] | [Preencher] | [Preencher] | [Preencher] | [Preencher]\n[Preencher] | [Preencher] | [Preencher] | [Preencher] | [Preencher]\n[Preencher] | [Preencher] | [Preencher] | [Preencher] | [Preencher]\n[Preencher] | [Preencher] | [Preencher] | [Preencher] | [Preencher]\n[Preencher] | [Preencher] | [Preencher] | [Preencher] | [Preencher]\n[Preencher] | [Preencher] | [Preencher] | [Preencher] | [Preencher]" },
 };
 
-const TERMOS = `# TERMOS DE USO — IRYS OS
-Versão ${EMPRESA.versao} — ${EMPRESA.atualizado}
-
-## 1. Sobre o Produto
-O Irys OS é um sistema de gestão desenvolvido por ${EMPRESA.razao}, sob a marca ${EMPRESA.marca}, destinado exclusivamente a profissionais de social media e agências de marketing digital.
-Ao acessar, adquirir ou utilizar o Irys OS, você (doravante "Usuário") concorda integralmente com os termos descritos neste documento.
-
-## 2. Licença de Uso
-
-### 2.1 O que está permitido
-- Utilizar o sistema para gerenciar sua própria operação de social media ou agência.
-- Personalizar campos, dados e configurações para uso pessoal/profissional.
-- Utilizar o Portal do Cliente para compartilhar conteúdo com seus próprios clientes finais.
-
-### 2.2 O que é estritamente proibido
-- Redistribuir, revender, alugar ou sublicenciar o sistema ou qualquer parte dele a terceiros.
-- Copiar, reproduzir ou replicar a estrutura, design, lógica ou funcionalidades do sistema com o objetivo de criar um produto concorrente.
-- Compartilhar credenciais de acesso com pessoas não autorizadas.
-- Remover ou ocultar qualquer identificação de autoria da marca Irys Social Media.
-- Utilizar o sistema para fins ilegais, antiéticos ou que violem direitos de terceiros.
-
-## 3. Propriedade Intelectual
-Todo o conteúdo do Irys OS — incluindo mas não se limitando a design, estrutura de banco de dados, lógica de funcionamento, textos, nomenclaturas, fluxos e identidade visual — é de propriedade exclusiva de ${EMPRESA.razao} / ${EMPRESA.marca}.
-A marca Irys OS e Irys Social Media são de uso exclusivo da criadora. Qualquer uso não autorizado poderá ser tratado como violação de propriedade intelectual nos termos da Lei nº 9.610/1998 (Lei de Direitos Autorais) e da Lei nº 9.279/1996 (Lei de Propriedade Industrial).
-
-## 4. Acesso e Conta
-- O acesso ao sistema é pessoal e intransferível.
-- O Usuário é responsável por manter a confidencialidade de seus dados de login.
-- A criadora se reserva o direito de suspender ou encerrar o acesso em caso de violação destes termos, sem direito a reembolso.
-
-## 5. Planos e Valores
-
-| Plano | Mensal | Pagamento Único |
-|---|---|---|
-| Irys OS Starter | R$ 97/mês | R$ 697 |
-| Irys OS Pro | R$ 197/mês | R$ 1.497 |
-| Irys OS Agência | R$ 297/mês | Sob consulta |
-
-Os valores vigentes sempre serão os publicados na página oficial do produto no momento da contratação.
-
-## 6. Atualizações e Disponibilidade
-- A criadora poderá atualizar, modificar ou descontinuar funcionalidades a qualquer momento, com aviso prévio sempre que possível.
-- Não há garantia de disponibilidade ininterrupta do sistema, especialmente por fatores externos (plataformas terceiras, integrações de API, etc.).
-
-## 7. Limitação de Responsabilidade
-O Irys OS é uma ferramenta de apoio à gestão. A criadora não se responsabiliza por:
-- Decisões de negócio tomadas com base nos dados exibidos no sistema.
-- Perdas financeiras decorrentes do uso ou não uso da plataforma.
-- Falhas em integrações com plataformas terceiras (Google, Meta, Instagram, etc.).
-
-## 8. Dados e Privacidade
-- Os dados inseridos pelo Usuário no sistema são de sua responsabilidade.
-- A criadora não compartilha dados de clientes com terceiros.
-- Consulte a Política de Privacidade completa para mais detalhes.
-
-## 9. Suporte
-O suporte está disponível conforme o plano contratado. Dúvidas e solicitações devem ser enviadas para: ${EMPRESA.email}
-
-## 10. Foro
-Fica eleito o foro da comarca de ${EMPRESA.cidade}, ${EMPRESA.uf}, ${EMPRESA.pais}, para dirimir quaisquer questões decorrentes destes Termos.
-
----
-${EMPRESA.marca} — Todos os direitos reservados.
-${EMPRESA.razao} — CNPJ ${EMPRESA.cnpj} — ${EMPRESA.cidade}/${EMPRESA.uf}
-Última atualização: ${EMPRESA.atualizado}`;
-
-const PRIVACIDADE = `# POLÍTICA DE PRIVACIDADE — IRYS OS
-Versão ${EMPRESA.versao} — ${EMPRESA.atualizado}
-
-## 1. Quem somos
-O Irys OS é um sistema de gestão desenvolvido por ${EMPRESA.razao}, sob a marca ${EMPRESA.marca}, CNPJ nº ${EMPRESA.cnpj}, com sede em ${EMPRESA.cidade}, ${EMPRESA.uf}, ${EMPRESA.pais}.
-Para dúvidas sobre esta política, entre em contato: ${EMPRESA.email}
-
-## 2. Quais dados coletamos
-
-### 2.1 Dados fornecidos diretamente por você
-- Nome completo e e-mail
-- Dados de login (usuário e senha criptografada)
-- Informações de perfil profissional (agência, clientes, serviços)
-- Dados financeiros inseridos manualmente (faturamento, despesas)
-- Conteúdos, tarefas e registros criados dentro do sistema
-
-### 2.2 Dados coletados automaticamente
-- Endereço IP, tipo de dispositivo e navegador
-- Data, hora e páginas acessadas dentro do sistema
-- Cookies de sessão e autenticação
-
-### 2.3 Dados de integrações (quando ativadas por você)
-- Google Calendar — eventos e compromissos
-- Meta Business / Instagram — métricas de desempenho
-- Supabase — armazenamento seguro dos dados do sistema
-
-## 3. Para que usamos seus dados
-
-| Finalidade | Base Legal (LGPD) |
-|---|---|
-| Criar e manter sua conta | Execução de contrato |
-| Funcionamento do sistema | Execução de contrato |
-| Enviar notificações e alertas | Execução de contrato |
-| Melhorar funcionalidades | Legítimo interesse |
-| Cumprir obrigações legais | Obrigação legal |
-| Comunicações sobre atualizações | Consentimento |
-
-## 4. Por quanto tempo guardamos seus dados
-- Conta ativa: enquanto ativa
-- Após cancelamento: até 90 dias para auditoria
-- Dados financeiros: até 5 anos (exigência fiscal)
-- Logs de acesso: até 6 meses (Marco Civil da Internet)
-
-## 5. Com quem compartilhamos
-Não vendemos dados. Compartilhamos apenas com:
-- Supabase — banco de dados seguro
-- Google / Meta — integrações autorizadas por você
-- Autoridades legais — quando exigido por lei
-
-## 6. Seus direitos (LGPD — Lei 13.709/2018)
-- Confirmar, acessar e corrigir seus dados
-- Solicitar exclusão dos seus dados
-- Revogar consentimento a qualquer momento
-- Solicitar portabilidade dos dados
-- Ser informada sobre compartilhamentos
-
-Para exercer qualquer direito: ${EMPRESA.email}
-
-## 7. Segurança
-- Senhas criptografadas
-- Conexões via HTTPS
-- Controle de acesso por perfil (ADMIN / PROFISSIONAL / CLIENTE)
-- Armazenamento seguro via Supabase
-
-## 8. Encarregado de Dados (DPO)
-${EMPRESA.razao} — ${EMPRESA.marca}
-E-mail: ${EMPRESA.email}
-${EMPRESA.cidade}, ${EMPRESA.uf}, ${EMPRESA.pais}
-
-Última atualização: ${EMPRESA.atualizado}`;
-
-const COOKIES_DOC = `# POLÍTICA DE COOKIES — IRYS OS
-Versão ${EMPRESA.versao} — ${EMPRESA.atualizado}
-
-## 1. O que são cookies
-Cookies são pequenos arquivos armazenados no seu navegador quando você acessa o Irys OS. Permitem que o sistema funcione corretamente, mantendo sua sessão ativa e preferências salvas.
-
-## 2. Cookies que utilizamos
-
-### Essenciais (obrigatórios)
-
-| Cookie | Finalidade | Duração |
-|---|---|---|
-| sb-auth-token | Autenticação Supabase | Sessão / 7 dias |
-| sb-refresh-token | Renovação de sessão | 30 dias |
-| user-role | Perfil do usuário (Admin/Profissional/Cliente) | Sessão |
-| user-preferences | Preferências de layout | 1 ano |
-
-### Analíticos
-
-| Cookie | Finalidade | Duração |
-|---|---|---|
-| _session_id | Uso anônimo para melhorias | Sessão |
-
-### Terceiros (quando integrações ativas)
-- Google — sujeito à Política do Google
-- Meta — sujeito à Política da Meta
-
-## 3. Como gerenciar
-Você pode deletar cookies nas configurações do seu navegador. Desativar cookies essenciais impedirá o login no sistema.
-
-## 4. Contato
-${EMPRESA.email}
-
-Última atualização: ${EMPRESA.atualizado}`;
-
-const CONTRATO = `# CONTRATO DE LICENÇA DE USO — IRYS OS
-Versão ${EMPRESA.versao} — ${EMPRESA.atualizado}
-
-## Partes
-
-LICENCIANTE:
-${EMPRESA.razao}, CNPJ nº ${EMPRESA.cnpj}, responsável pela marca ${EMPRESA.marca} e pelo sistema ${EMPRESA.produto}, com sede em ${EMPRESA.cidade}, ${EMPRESA.uf}, ${EMPRESA.pais}.
-E-mail: ${EMPRESA.email}
-
-LICENCIADO(A):
-[Nome completo do cliente], CPF/CNPJ nº [___________], residente ou com sede em [cidade/estado].
-E-mail: [e-mail do cliente]
-
-## 1. Objeto do Contrato
-Concessão de licença de uso não exclusiva, intransferível e pessoal do sistema Irys OS — plataforma de gestão para profissionais de social media e agências de marketing digital.
-
-## 2. Plano Contratado
-
-| Item | Descrição |
-|---|---|
-| Plano | ( ) Irys OS Starter   ( ) Irys OS Pro   ( ) Irys OS Agência |
-| Modalidade | ( ) Mensal   ( ) Pagamento Único |
-| Valor | R$ ___________ |
-| Forma de pagamento | ( ) Pix   ( ) Boleto   ( ) Cartão recorrente |
-| Data de vencimento | Todo dia ___ de cada mês |
-| Início da vigência | ___/___/______ |
-| Prazo mínimo | ( ) 3 meses   ( ) 6 meses   ( ) 12 meses |
-
-## 3. O que está incluído por plano
-
-Irys OS Starter — R$ 97/mês ou R$ 697 único
-Dashboard 360°, Gestão de Clientes, CRM/Pipeline, Financeiro, Calendário Editorial, Criação & Aprovação, Biblioteca de Prompts IA.
-
-Irys OS Pro — R$ 197/mês ou R$ 1.497 único
-Tudo do Starter + Portal do Cliente (Central do Cliente), Métricas Sociais, Estratégia de Conteúdo, Swipe File, Integrações, Módulo Jurídico, Suporte prioritário.
-
-Irys OS Agência — R$ 297/mês
-Tudo do Pro + Gestão de Equipe & Performance, Portal do Profissional (Meu Irys), Time Tracking, Sprint & Projetos, Gestão de Capacidade, Rentabilidade por Profissional, Multi-usuário com permissões, Onboarding automatizado de equipe.
-
-Setup de Implantação (serviço opcional): R$ 500 a R$ 1.000 — configuração personalizada do sistema + treinamento da equipe.
-
-## 4. Obrigações do Licenciado
-- Usar o sistema exclusivamente para sua própria operação
-- Não redistribuir, revender ou compartilhar acesso com terceiros
-- Não copiar, replicar ou fazer engenharia reversa do sistema
-- Manter dados de acesso em sigilo
-- Realizar pagamentos nas datas acordadas
-
-## 5. Obrigações da Licenciante
-- Manter o sistema disponível e funcional
-- Notificar sobre manutenções programadas
-- Prestar suporte conforme o plano
-- Manter confidencialidade dos dados do Licenciado
-- Notificar sobre atualizações relevantes
-
-## 6. Pagamento e Inadimplência
-- Pagamento até a data de vencimento acordada
-- Após 5 dias de atraso: acesso suspenso automaticamente
-- Após 15 dias de atraso: contrato rescindido, dados arquivados por 30 dias
-- Taxa de reativação após suspensão: R$ 50
-
-## 7. Renovação e Cancelamento
-- Renovação automática mensal, salvo aviso prévio
-- Cancelamento com 15 dias de antecedência via e-mail para ${EMPRESA.email}
-- Sem reembolso proporcional de mensalidades pagas
-- Após cancelamento: 30 dias para exportar dados
-
-## 8. Rescisão por Justa Causa
-Rescisão imediata, sem reembolso, em caso de:
-- Violação dos termos de uso ou deste contrato
-- Uso para fins ilegais ou antiéticos
-- Tentativa de cópia ou redistribuição do sistema
-
-## 9. Propriedade Intelectual
-O sistema Irys OS é de propriedade exclusiva da Licenciante. Este contrato não transfere qualquer direito de propriedade ao Licenciado.
-
-## 10. Foro
-Foro da comarca de ${EMPRESA.cidade}, ${EMPRESA.uf}, ${EMPRESA.pais}.
-
-## 11. Aceite
-Licenciante: ${EMPRESA.razao} — ${EMPRESA.marca}
-Data: ___/___/______
-
-Licenciado(a): [Nome do cliente]
-Data: ___/___/______
-
-Pode ser assinado digitalmente via Clicksign ou confirmação por e-mail.`;
-
-const DOCS: Record<
-  DocKey,
-  { titulo: string; subtitulo: string; icon: typeof FileText; conteudo: string; filename: string }
-> = {
-  termos: {
-    titulo: "Termos de Uso",
-    subtitulo: "Regras gerais de utilização do Irys OS",
-    icon: FileText,
-    conteudo: TERMOS,
-    filename: "irys-os-termos-de-uso.md",
-  },
-  privacidade: {
-    titulo: "Política de Privacidade",
-    subtitulo: "Tratamento de dados conforme LGPD (Lei 13.709/2018)",
-    icon: Shield,
-    conteudo: PRIVACIDADE,
-    filename: "irys-os-politica-privacidade.md",
-  },
-  cookies: {
-    titulo: "Política de Cookies",
-    subtitulo: "Cookies essenciais, analíticos e de terceiros",
-    icon: Cookie,
-    conteudo: COOKIES_DOC,
-    filename: "irys-os-politica-cookies.md",
-  },
-  contrato: {
-    titulo: "Contrato de Licença de Uso",
-    subtitulo: "Modelo para licenciamento aos clientes",
-    icon: FileSignature,
-    conteudo: CONTRATO,
-    filename: "irys-os-contrato-licenca.md",
-  },
-};
+const KEY_ORDER: ModelKey[] = ["contrato", "nda", "imagem", "direitos", "lgpd", "fiscal"];
+const SAFE_NAME = (name: string) => name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const FIELD_TAGS = [
+  "[RAZÃO SOCIAL DA CONTRATADA]", "[REPRESENTANTE LEGAL DA CONTRATADA]",
+  "[CNPJ DA CONTRATADA]", "[CPF DA REPRESENTANTE]",
+  "[ENDEREÇO DA CONTRATADA]", "[TELEFONE DA CONTRATADA]",
+  "[E-MAIL DA CONTRATADA]",
+] as const;
 
 function JuridicoPage() {
-  const [ativo, setAtivo] = useState<DocKey>("termos");
-  const [copiado, setCopiado] = useState(false);
-  const doc = DOCS[ativo];
-  const Icon = doc.icon;
+  const [current, setCurrent] = useState<ModelKey>("contrato");
+  const [edits, setEdits] = useState<Partial<Record<ModelKey, string>>>({});
+  const [details, setDetails] = useState<Record<string, string>>({});
+  const [tab, setTab] = useState<"editor" | "campos">("editor");
+  const [copied, setCopied] = useState(false);
+  const model = MODELS[current];
+  const source = edits[current] ?? model.text;
+  const documentText = useMemo(() => {
+    let next = source;
+    for (const tag of FIELD_TAGS) if (details[tag]?.trim()) next = next.split(tag).join(details[tag].trim());
+    return next;
+  }, [source, details]);
+  const changed = edits[current] !== undefined;
 
-  const html = useMemo(() => renderMarkdown(doc.conteudo), [doc.conteudo]);
-
-  const baixar = () => {
-    const blob = new Blob([doc.conteudo], { type: "text/markdown;charset=utf-8" });
+  const download = () => {
+    const blob = new Blob([documentText], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = doc.filename;
+    a.download = `irys-${SAFE_NAME(model.title)}.txt`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-
-  const copiar = async () => {
-    await navigator.clipboard.writeText(doc.conteudo);
-    setCopiado(true);
-    setTimeout(() => setCopiado(false), 2000);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(documentText);
+      setCopied(true);
+      toast.success("Documento copiado.");
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      toast.error("Não foi possível copiar o documento.");
+    }
   };
-
-  const imprimir = () => window.print();
+  const restore = () => {
+    if (!window.confirm("Restaurar o texto original deste modelo? As edições não salvas serão perdidas.")) return;
+    setEdits(prev => { const next = { ...prev }; delete next[current]; return next; });
+  };
 
   return (
-    <div className="min-h-screen bg-background">
-      <PageHeader
-        title="Jurídico"
-        description={`${EMPRESA.marca} · CNPJ ${EMPRESA.cnpj} · v${EMPRESA.versao}`}
-      />
-
-      <div className="grid gap-6 md:grid-cols-[260px_1fr] print:hidden md:print:grid">
-        <aside className="print:hidden">
-          <Card className="p-2 bg-card border-border shadow-card">
-            {(Object.keys(DOCS) as DocKey[]).map((k) => {
-              const D = DOCS[k];
-              const I = D.icon;
-              const on = k === ativo;
-              return (
-                <button
-                  key={k}
-                  onClick={() => setAtivo(k)}
-                  className={`w-full flex items-start gap-3 px-3 py-3 rounded text-left transition ${
-                    on
-                      ? "bg-secondary border-l-4 border-primary"
-                      : "hover:bg-secondary border-l-4 border-transparent"
-                  }`}
-                >
-                  <I
-                    strokeWidth={1.6} className={`w-4 h-4 mt-0.5 shrink-0 ${on ? "text-foreground" : "text-muted-foreground"}`}
-                  />
-                  <div className="min-w-0">
-                    <p
-                      className={`text-sm font-medium ${on ? "text-foreground" : "text-muted-foreground"}`}
-                    >
-                      {D.titulo}
-                    </p>
-                    <p className="text-[11px] text-muted-foreground leading-snug">{D.subtitulo}</p>
-                  </div>
-                </button>
-              );
-            })}
-          </Card>
-
-          <Card className="p-4 mt-4 bg-card border-border shadow-card">
-            <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-2">
-              Dados da empresa
-            </h3>
-            <dl className="text-xs space-y-1 text-foreground">
-              <div>
-                <dt className="text-muted-foreground">Razão social</dt>
-                <dd>{EMPRESA.razao}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">CNPJ</dt>
-                <dd>{EMPRESA.cnpj}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">E-mail</dt>
-                <dd>{EMPRESA.email}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Sede</dt>
-                <dd>
-                  {EMPRESA.cidade}/{EMPRESA.uf} — {EMPRESA.pais}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Versão vigente</dt>
-                <dd>
-                  v{EMPRESA.versao} — {EMPRESA.atualizado}
-                </dd>
-              </div>
-            </dl>
-          </Card>
+    <div className="space-y-6">
+      <PageHeader title="Jurídico" description="Seus modelos de documentos, organizados para uso na operação de social media." />
+      <div className="rounded-xl border border-border bg-secondary/50 px-4 py-3 text-xs leading-relaxed text-muted-foreground print:hidden">
+        Biblioteca baseada nos arquivos enviados por você. Os documentos foram transcritos para edição, preservando o conteúdo das cláusulas; os dados específicos da contratada foram substituídos por campos. Confira o texto e solicite revisão jurídica antes de utilizar. Edições feitas nesta página ainda não são salvas no banco.
+      </div>
+      <div className="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
+        <aside className="space-y-2 print:hidden" aria-label="Documentos da biblioteca">
+          {KEY_ORDER.map(key => {
+            const item = MODELS[key];
+            const Icon = item.icon;
+            return (
+              <button key={key} type="button" onClick={() => { setCurrent(key); setCopied(false); setTab("editor"); }}
+                aria-current={current === key ? "page" : undefined}
+                className={`flex min-h-16 w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors ${current === key ? "border-primary/50 bg-secondary" : "border-border bg-card hover:bg-secondary/40"}`}>
+                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.6} />
+                <span className="min-w-0"><span className="block text-sm font-semibold text-foreground">{item.title}</span><span className="mt-1 block text-xs leading-snug text-muted-foreground">{item.description}</span></span>
+              </button>
+            );
+          })}
         </aside>
-
-        <main>
-          <Card className="p-8 bg-card border-border shadow-card">
-            <div className="flex items-start justify-between gap-4 pb-6 border-b border-[var(--border)] print:border-none">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded bg-secondary flex items-center justify-center">
-                  <Icon strokeWidth={1.6} className="w-5 h-5 text-muted-foreground" />
-                </div>
-                <div>
-                  <h2 className="text-2xl font-bold text-foreground">{doc.titulo}</h2>
-                  <p className="text-sm text-muted-foreground">{doc.subtitulo}</p>
-                </div>
-              </div>
-              <div className="flex gap-2 print:hidden">
-                <Button
-                  onClick={copiar}
-                  variant="outline"
-                  size="sm"
-                  className="border-border text-foreground hover:bg-secondary"
-                >
-                  {copiado ? (
-                    <Check strokeWidth={1.6} className="w-4 h-4 mr-1" />
-                  ) : (
-                    <Copy strokeWidth={1.6} className="w-4 h-4 mr-1" />
-                  )}
-                  {copiado ? "Copiado" : "Copiar"}
-                </Button>
-                <Button
-                  onClick={baixar}
-                  variant="outline"
-                  size="sm"
-                  className="border-border text-foreground hover:bg-secondary"
-                >
-                  <Download strokeWidth={1.6} className="w-4 h-4 mr-1" />
-                  .md
-                </Button>
-                <Button
-                  onClick={imprimir}
-                  size="sm"
-                  className="bg-primary hover:bg-primary-hover text-white"
-                >
-                  Imprimir / PDF
-                </Button>
+        <main className="min-w-0 space-y-4">
+          <section className="rounded-xl border border-border bg-card p-4 sm:p-6 print:border-0 print:p-0">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div><h2 className="text-lg font-semibold text-foreground">{model.title}</h2><p className="mt-1 max-w-xl text-xs text-muted-foreground print:hidden">{model.source}</p></div>
+              <div className="flex flex-wrap gap-2 print:hidden">
+                <Button type="button" variant="outline" size="sm" onClick={copy}>{copied ? <Check className="mr-1 h-4 w-4" /> : <Copy className="mr-1 h-4 w-4" />}{copied ? "Copiado" : "Copiar"}</Button>
+                <Button type="button" variant="outline" size="sm" onClick={download}><Download className="mr-1 h-4 w-4" />Baixar .txt</Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" />PDF</Button>
               </div>
             </div>
-
-            <article
-              className="doc-prose mt-6 text-foreground leading-relaxed"
-              dangerouslySetInnerHTML={{ __html: html }}
-            />
-          </Card>
+            <div className="mt-5 flex flex-wrap gap-2 print:hidden">
+              <button type="button" onClick={() => setTab("editor")} className={`rounded-md px-3 py-2 text-xs font-medium ${tab === "editor" ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary/50"}`}>Editar texto</button>
+              <button type="button" onClick={() => setTab("campos")} className={`rounded-md px-3 py-2 text-xs font-medium ${tab === "campos" ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary/50"}`}>Dados da contratada</button>
+            </div>
+            {tab === "editor" ? (
+              <div className="mt-3 space-y-2 print:hidden">
+                <label htmlFor="juridico-editor" className="text-xs text-muted-foreground">Edite livremente o documento. Campos entre colchetes que não forem preenchidos permanecerão visíveis.</label>
+                <textarea id="juridico-editor" spellCheck={false} rows={19} value={source} onChange={e => setEdits(prev => ({ ...prev, [current]: e.target.value }))}
+                  className="min-h-80 w-full resize-y rounded-lg border border-input bg-background px-3 py-3 font-mono text-xs leading-relaxed text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                <Button type="button" size="sm" variant="outline" disabled={!changed} onClick={restore}><RotateCcw className="mr-1 h-4 w-4" />Restaurar original</Button>
+              </div>
+            ) : (
+              <div className="mt-3 grid gap-3 sm:grid-cols-2 print:hidden">
+                {FIELD_TAGS.map(tag => (
+                  <label key={tag} className="space-y-1"><span className="block text-xs font-medium text-foreground">{tag.slice(1, -1).toLowerCase()}</span>
+                    <input value={details[tag] ?? ""} onChange={e => setDetails(prev => ({ ...prev, [tag]: e.target.value }))} placeholder="Preencher no documento"
+                      className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                  </label>
+                ))}
+              </div>
+            )}
+          </section>
+          <section className="rounded-xl border border-border bg-card p-4 sm:p-6 print:border-0 print:p-0">
+            <h3 className="mb-3 text-sm font-semibold text-foreground print:hidden">Prévia do documento</h3>
+            <article className="whitespace-pre-wrap break-words text-[13px] leading-7 text-foreground print:text-black">{documentText}</article>
+          </section>
         </main>
       </div>
-
-      <style>{`
-        .doc-prose h1 { font-size: 1.5rem; font-weight: 800; color: var(--foreground); margin: 1.5rem 0 0.75rem; }
-        .doc-prose h2 { font-size: 1.15rem; font-weight: 700; color: var(--muted-foreground); margin: 1.5rem 0 0.5rem; padding-bottom: 0.25rem; border-bottom: 1px solid var(--border); }
-        .doc-prose h3 { font-size: 0.95rem; font-weight: 700; color: var(--foreground); margin: 1rem 0 0.35rem; }
-        .doc-prose p { margin: 0.5rem 0; font-size: 0.9rem; }
-        .doc-prose ul { list-style: disc; padding-left: 1.25rem; margin: 0.5rem 0; }
-        .doc-prose li { font-size: 0.9rem; margin: 0.2rem 0; }
-        .doc-prose table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.85rem; }
-        .doc-prose th, .doc-prose td { border: 1px solid #E8D8C0; padding: 0.5rem 0.75rem; text-align: left; }
-        .doc-prose th { background: var(--secondary); color: var(--foreground); font-weight: 700; }
-        .doc-prose hr { border: none; border-top: 1px solid #E8D8C0; margin: 1.5rem 0; }
-        @media print {
-          body { background: white; }
-          .doc-prose { font-size: 11pt; }
-        }
-      `}</style>
     </div>
   );
-}
-
-// Minimal markdown renderer for headings, paragraphs, lists, tables, hr
-function escapeHtml(s: string) {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-}
-
-function renderMarkdown(md: string): string {
-  const lines = md.split("\n");
-  const out: string[] = [];
-  let i = 0;
-  let inList = false;
-  const closeList = () => {
-    if (inList) {
-      out.push("</ul>");
-      inList = false;
-    }
-  };
-
-  while (i < lines.length) {
-    const line = lines[i];
-    const trimmed = line.trim();
-
-    // Table detection: header row | --- row | body rows
-    if (
-      trimmed.startsWith("|") &&
-      i + 1 < lines.length &&
-      /^\|[\s\-|:]+\|$/.test(lines[i + 1].trim())
-    ) {
-      closeList();
-      const header = trimmed
-        .slice(1, -1)
-        .split("|")
-        .map((c) => c.trim());
-      i += 2;
-      const rows: string[][] = [];
-      while (i < lines.length && lines[i].trim().startsWith("|")) {
-        rows.push(
-          lines[i]
-            .trim()
-            .slice(1, -1)
-            .split("|")
-            .map((c) => c.trim()),
-        );
-        i++;
-      }
-      out.push("<table><thead><tr>");
-      for (const h of header) out.push(`<th>${escapeHtml(h)}</th>`);
-      out.push("</tr></thead><tbody>");
-      for (const r of rows) {
-        out.push("<tr>");
-        for (const c of r) out.push(`<td>${escapeHtml(c)}</td>`);
-        out.push("</tr>");
-      }
-      out.push("</tbody></table>");
-      continue;
-    }
-
-    if (trimmed === "---") {
-      closeList();
-      out.push("<hr/>");
-      i++;
-      continue;
-    }
-    if (trimmed.startsWith("### ")) {
-      closeList();
-      out.push(`<h3>${escapeHtml(trimmed.slice(4))}</h3>`);
-      i++;
-      continue;
-    }
-    if (trimmed.startsWith("## ")) {
-      closeList();
-      out.push(`<h2>${escapeHtml(trimmed.slice(3))}</h2>`);
-      i++;
-      continue;
-    }
-    if (trimmed.startsWith("# ")) {
-      closeList();
-      out.push(`<h1>${escapeHtml(trimmed.slice(2))}</h1>`);
-      i++;
-      continue;
-    }
-    if (trimmed.startsWith("- ")) {
-      if (!inList) {
-        out.push("<ul>");
-        inList = true;
-      }
-      out.push(`<li>${escapeHtml(trimmed.slice(2))}</li>`);
-      i++;
-      continue;
-    }
-    if (trimmed === "") {
-      closeList();
-      i++;
-      continue;
-    }
-    closeList();
-    out.push(`<p>${escapeHtml(trimmed)}</p>`);
-    i++;
-  }
-  closeList();
-  return out.join("\n");
 }
