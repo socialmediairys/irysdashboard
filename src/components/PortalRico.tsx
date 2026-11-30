@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useClientContents } from "@/components/portal/PortalConteudosEditoriais";
 import { supabase } from "@/integrations/supabase/client";
 import { cdb, monthKey, monthLabel } from "@/lib/content";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -637,6 +638,15 @@ export function PortalRico({
   const [openBloq, setOpenBloq] = useState<number | null>(null);
   const [mediaModal, setMediaModal] = useState<{ tipo: "video" | "audio"; url: string; titulo: string } | null>(null);
   const [welcomePlaying, setWelcomePlaying] = useState(false);
+  const [guiaAberto, setGuiaAberto] = useState(false);
+  const { data: aprovacoesVisiveis = [], isLoading: carregandoAprovacoes } = useClientContents(cliente?.id ?? "");
+  const pendencias = aprovacoesVisiveis.filter((item) => {
+    const ideiaAtual = item.ideias?.find((v) => v.numero === item.ideia_versao_atual) ?? item.ideias?.[0];
+    const versaoAtual = item.versoes?.find((v) => v.numero === item.versao_atual) ?? item.versoes?.[0];
+    const ideiaPendente = item.status_ideia === "aguardando" && !ideiaAtual?.retirada_em;
+    const producaoPendente = ["com_cliente", "alteracao_solicitada"].includes(item.status) && !versaoAtual?.retirada_em;
+    return ideiaPendente || producaoPendente;
+  });
 
   const openMediaFor = (c: Conteudo) => {
     if (!c.url) return;
@@ -766,6 +776,56 @@ export function PortalRico({
         </div>
       </div>
 
+      {/* Central operacional: primeiro as tarefas do cliente, depois o material educativo. */}
+      <section className="space-y-4" aria-label="Central do cliente">
+        <div className="space-y-1">
+          <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Seu espaço de trabalho</h2>
+          <p className="text-sm text-muted-foreground">Acompanhe seus planejamentos e veja o que depende da sua avaliação.</p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm font-semibold">Aprovações</span>
+              <CheckCircle2 size={19} strokeWidth={1.6} className="text-muted-foreground" aria-hidden />
+            </div>
+            <p className="mt-4 text-3xl font-semibold tabular-nums text-foreground">{carregandoAprovacoes ? "…" : pendencias.length}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{carregandoAprovacoes ? "Buscando conteúdos enviados" : pendencias.length === 1 ? "Item aguardando avaliação" : "Itens aguardando avaliação"}</p>
+            {variant === "cliente" ? (
+              <a href="/meu-portal?tab=aprovacoes" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90">
+                {pendencias.length ? "Revisar pendências" : "Abrir aprovações"}<ChevronRight size={16}/>
+              </a>
+            ) : <p className="mt-4 text-xs text-muted-foreground">As avaliações são realizadas no portal do cliente.</p>}
+          </div>
+          <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm font-semibold">Resultados e arquivos</span>
+              <FileText size={19} strokeWidth={1.6} className="text-muted-foreground" aria-hidden />
+            </div>
+            <p className="mt-3 text-sm text-muted-foreground">Consulte as entregas, os indicadores e os materiais da parceria.</p>
+            {variant === "cliente" && (
+              <div className="mt-4 flex flex-wrap gap-2">
+                <a href="/meu-portal?tab=resultados" className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 py-2 text-xs font-medium hover:bg-secondary">Ver resultados</a>
+                <a href="/meu-portal?tab=contrato" className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 py-2 text-xs font-medium hover:bg-secondary">Ver arquivos</a>
+              </div>
+            )}
+          </div>
+        </div>
+        {cliente?.id && <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div><h3 className="text-base font-semibold">Seus planejamentos</h3><p className="mt-1 text-xs text-muted-foreground">Meses disponíveis e histórico de planejamentos efetivamente encerrados.</p></div>
+            {variant === "cliente" && <a href="/meu-portal?tab=conteudos" className="shrink-0 text-xs font-semibold text-foreground underline underline-offset-4">Ver todos</a>}
+          </div>
+          <ul className="list-none p-0"><CronogramasMensais clienteId={cliente.id} onOpenMonth={onOpenMonth} /></ul>
+        </div>}
+      </section>
+
+      <section className="overflow-hidden rounded-xl border border-border bg-card" aria-label="Guia da parceria">
+        <button type="button" onClick={() => setGuiaAberto((v) => !v)} aria-expanded={guiaAberto} aria-controls="irys-guia-expandido" className="flex w-full min-h-16 items-center gap-3 px-4 py-4 text-left hover:bg-secondary sm:px-6">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary"><Play size={18} aria-hidden /></span>
+          <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Guia da parceria</span><span className="mt-1 block text-xs text-muted-foreground">Vídeo de boas-vindas, 6 etapas, orientações, áudios e dicas de comunicação</span></span>
+          <ChevronDown size={18} aria-hidden className={guiaAberto ? "rotate-180 transition-transform" : "transition-transform"}/>
+        </button>
+        {guiaAberto && <div id="irys-guia-expandido" className="space-y-8 border-t border-border p-4 sm:space-y-10 sm:p-6">
       <nav aria-label="Acesso rápido ao guia" className="flex flex-wrap gap-2 rounded-xl border border-border bg-card p-3 sm:p-4">
         <span className="mr-1 self-center text-xs font-semibold text-muted-foreground">Ir para</span>
         <a href="#irys-guia-parceria" className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground hover:bg-secondary">Jornada da parceria</a>
@@ -1049,6 +1109,9 @@ export function PortalRico({
             />
           ))}
         </div>
+      </section>
+
+        </div>}
       </section>
 
       <footer className="pt-2 pb-2 text-center text-[11px]" style={{ color: C.textMuted }}>
