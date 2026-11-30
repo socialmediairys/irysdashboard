@@ -42,7 +42,7 @@ const GROUPS: { title: string; detail: string; items: Setting[] }[] = [
     detail: "Identidade e preferências, sem substituir o design do Irys.",
     items: [
       { label: "Dados da organização", description: "Nome comercial, documentos e dados de contato", icon: Settings2 },
-      { label: "Identidade da marca", description: "Logo, cor de destaque e apresentação no portal", icon: Palette },
+      { label: "Identidade da marca", description: "Marca da agência no portal, preservando o design do Irys", icon: Palette },
       { label: "Preferências e notificações", description: "Alertas, e-mails e lembretes", icon: SlidersHorizontal },
       { label: "Domínio personalizado", description: "Endereço do portal e marca da agência", icon: Globe2 },
     ],
@@ -51,7 +51,7 @@ const GROUPS: { title: string; detail: string; items: Setting[] }[] = [
     title: "Assinatura e dados",
     detail: "Recursos previstos para a comercialização do Irys SM.",
     items: [
-      { label: "Plano e assinatura", description: "Comparação, pagamento e gestão do plano", icon: CreditCard },
+      { label: "Planos e pagamentos", description: "Checkout, cobranças e gestão da assinatura", icon: CreditCard },
       { label: "Privacidade e dados", description: "Exportação, retenção e controles da organização", icon: ShieldCheck },
       { label: "Identificação da organização", description: "Código interno, membros e isolamento de dados", icon: Fingerprint },
     ],

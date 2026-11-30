@@ -766,16 +766,23 @@ export function PortalRico({
         </div>
       </div>
 
+      <nav aria-label="Acesso rápido ao guia" className="flex flex-wrap gap-2 rounded-xl border border-border bg-card p-3 sm:p-4">
+        <span className="mr-1 self-center text-xs font-semibold text-muted-foreground">Ir para</span>
+        <a href="#irys-guia-parceria" className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground hover:bg-secondary">Jornada da parceria</a>
+        <a href="#irys-guia-conteudos" className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground hover:bg-secondary">Conteúdos e orientações</a>
+        <a href="#irys-guia-bloqueadores" className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground hover:bg-secondary">Dicas de comunicação</a>
+      </nav>
+
       {/* Bloco 1 · Boas-vindas */}
       <section className="rounded-[18px] p-5 sm:p-8" style={{ background: C.beigeLight }}>
         <Eyebrow>Bloco 1 · Boas-vindas</Eyebrow>
         <h2 className="text-xl sm:text-3xl font-extrabold mt-2 mb-3 sm:mb-4 leading-tight" style={{ color: C.text, letterSpacing: "-0.02em" }}>
-          Seja bem-vinda ao seu ecossistema.
+          Bem-vindo ao seu espaço de trabalho.
         </h2>
         <p className="text-sm sm:text-base leading-relaxed" style={{ color: C.text }}>
-          Seja bem-vinda ao seu ecossistema de <strong>posicionamento, desejo e marketing de diferenciação</strong>.
+          Este é o espaço para acompanhar sua <strong>estratégia, conteúdos, aprovações e resultados</strong>.
           Este é o espaço onde toda a estratégia da sua marca pessoal acontece — da primeira reunião à análise mensal.
-          Reserve um tempo para explorar cada bloco abaixo com calma; tudo aqui foi desenho para destravar o seu próximo nível.
+          Confira primeiro os planejamentos e conteúdos que aguardam sua avaliação. As orientações da parceria continuam disponíveis abaixo.
         </p>
       </section>
 
@@ -832,7 +839,7 @@ export function PortalRico({
           </div>
           {!videoBoasVindas && (
             <div className="absolute top-3 right-3 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full" style={{ background: "rgba(255,255,255,0.15)", color: "#fff" }}>
-              Placeholder
+              Vídeo indisponível
             </div>
           )}
         </button>
@@ -850,10 +857,10 @@ export function PortalRico({
       </section>
 
       {/* Bloco 2 · Linha do tempo */}
-      <section>
+      <section id="irys-guia-parceria" className="scroll-mt-24">
         <Eyebrow>Bloco 2 · Linha do tempo da parceria</Eyebrow>
         <h2 className="text-lg sm:text-2xl font-extrabold mt-2 mb-4 sm:mb-5" style={{ color: C.text, letterSpacing: "-0.02em" }}>
-          As 6 fases que vamos atravessar juntas.
+          As 6 fases da nossa parceria.
         </h2>
         <div className="space-y-3">
           {timeline.map((f) => (
@@ -947,7 +954,7 @@ export function PortalRico({
       </section>
 
       {/* Bloco 5 · Insights & jornada */}
-      <section>
+      <section id="irys-guia-conteudos" className="scroll-mt-24">
         <Eyebrow>Bloco 5 · Insights & jornada</Eyebrow>
         <h2 className="text-lg sm:text-2xl font-extrabold mt-2 mb-4 sm:mb-5" style={{ color: C.text, letterSpacing: "-0.02em" }}>
           Onde você deposita ideias e como seu cliente decide comprar.
@@ -1024,13 +1031,13 @@ export function PortalRico({
       </section>
 
       {/* Bloco 6 · Bloqueadores */}
-      <section>
+      <section id="irys-guia-bloqueadores" className="scroll-mt-24">
         <Eyebrow>Bloco 6 · Bloqueadores de crescimento</Eyebrow>
         <h2 className="text-lg sm:text-2xl font-extrabold mt-2 mb-1 sm:mb-2" style={{ color: C.text, letterSpacing: "-0.02em" }}>
-          Os 6 fatores que travam o algoritmo e o público.
+          6 práticas que podem limitar seus resultados.
         </h2>
         <p className="text-sm mb-4 sm:mb-5" style={{ color: C.textMid }}>
-          Identificar para evitar. Clique em cada card para entender por que aquele comportamento bloqueia o crescimento.
+          Explore cada card para entender como melhorar a comunicação e a consistência da sua marca.
         </p>
         <div className="space-y-3">
           {BLOQUEADORES.map((b) => (
@@ -1045,7 +1052,7 @@ export function PortalRico({
       </section>
 
       <footer className="pt-2 pb-2 text-center text-[11px]" style={{ color: C.textMuted }}>
-        Portal exclusivo {cliente?.nome || ""} · gerido por Thamirys · Painel 360°
+        Portal exclusivo {cliente?.nome || ""} · Organizado no Irys SM
       </footer>
 
       <MediaModal

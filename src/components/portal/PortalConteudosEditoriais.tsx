@@ -1,7 +1,7 @@
 import { ReporteiMetrics, periodRange } from "@/components/metricas/ReporteiMetrics";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ExternalLink, Film, RotateCcw, Image as ImageIcon, Lightbulb, Clock3, CheckCircle2, ChevronRight, History, CalendarDays, Copy, ChevronLeft } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
@@ -68,7 +68,7 @@ export function PortalAprovacoes({ clienteId }: { clienteId: string }) {
   );
 }
 
-type GalleryFilter = "todos" | "ideia" | "final" | "aprovados";
+type GalleryFilter = "todos" | "pendentes" | "ideia" | "final" | "aprovados";
 function etapaCliente(c: Item): "ideia" | "final" | "aprovados" {
   if (["aprovado", "agendado", "publicado"].includes(c.status)) return "aprovados";
   // Produção final enviada → etapa 2; senão a peça está na etapa da ideia.
@@ -94,9 +94,9 @@ function PortalThumbnail({ c }: { c: Item }) {
     enabled: !!first,
     staleTime: 30 * 60_000,
   });
-  return <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-stone-100">
-    {url && first?.tipo === "video" ? <video src={url} muted playsInline preload="metadata" className="h-full w-full object-cover" />
-      : url ? <img src={url} alt="Prévia da publicação" loading="lazy" className="h-full w-full object-cover" />
+  return <div className="relative flex aspect-[4/5] items-center justify-center overflow-hidden bg-stone-100">
+    {url && first?.tipo === "video" ? <><video src={`${url}#t=0.1`} muted playsInline preload="metadata" className="pointer-events-none h-full w-full object-contain" /><span className="pointer-events-none absolute right-3 top-3 rounded-full bg-background/90 px-2 py-1 text-[11px] font-medium text-foreground">Vídeo</span></>
+      : url ? <img src={url} alt="Prévia da publicação" loading="lazy" className="h-full w-full object-contain" />
       : <div className="flex flex-col items-center gap-2 text-stone-500"><Lightbulb size={26} strokeWidth={1.4}/><span className="text-xs">Prévia do conteúdo</span></div>}
     <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1 text-[11px] font-medium text-stone-800 shadow-sm">{clientStatus(c)}</span>
   </div>;
@@ -106,12 +106,13 @@ export function PortalConteudos({ clienteId, initialMonth, onOpen }: { clienteId
   const [mes, setMes] = useMonthState(`portal:${clienteId}`, initialMonth);
   const [filtro, setFiltro] = useState<GalleryFilter>("todos");
   const data = all.filter((c) => competencia(c) === mes);
-  const filtrados = data.filter((c) => filtro === "todos" || etapaCliente(c) === filtro);
+  const filtrados = data.filter((c) => filtro === "todos" || (filtro === "pendentes" ? pending(c) : etapaCliente(c) === filtro));
   const approved = data.filter((c) => etapaCliente(c) === "aprovados").length;
   const awaiting = data.filter((c) => pending(c)).length;
   if (isLoading) return <p className="text-sm text-muted-foreground">Carregando conteúdos…</p>;
   if (error) return <Empty>Não foi possível carregar os conteúdos. Tente novamente.</Empty>;
   const filters: { id: GalleryFilter; label: string; count: number }[] = [
+    { id: "pendentes", label: "Para aprovar", count: awaiting },
     { id: "todos", label: "Todos", count: data.length },
     { id: "ideia", label: "Ideias", count: data.filter((c) => etapaCliente(c) === "ideia").length },
     { id: "final", label: "Produção final", count: data.filter((c) => etapaCliente(c) === "final").length },
@@ -122,13 +123,17 @@ export function PortalConteudos({ clienteId, initialMonth, onOpen }: { clienteId
       <div><p className="text-xs font-medium uppercase tracking-[.15em] text-muted-foreground">Portal do cliente</p><h2 className="mt-1 text-2xl font-semibold tracking-tight">Seus conteúdos</h2><p className="mt-1 text-sm text-muted-foreground">Acompanhe e aprove suas publicações.</p></div>
       <MonthBar mes={mes} setMes={setMes} />
     </div>
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
       {[{ n: data.length, label: "Conteúdos do mês", icon: CalendarDays }, { n: awaiting, label: "Aguardando você", icon: Clock3 }, { n: approved, label: "Aprovados", icon: CheckCircle2 }].map(({n,label,icon:Icon}) => <div key={label} className="rounded-xl border border-border bg-card p-4"><Icon size={16} className="mb-3 text-muted-foreground"/><div className="text-2xl font-semibold tabular-nums">{n}</div><div className="mt-1 text-xs text-muted-foreground">{label}</div></div>)}
     </div>
-    <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar conteúdos">
-      {filters.map((f) => <button key={f.id} type="button" onClick={() => setFiltro(f.id)} aria-pressed={filtro === f.id} className={cn("rounded-full border px-3 py-2 text-xs font-medium transition-colors", filtro === f.id ? "border-foreground bg-foreground text-background" : "border-border bg-card text-muted-foreground hover:text-foreground")}>{f.label} ({f.count})</button>)}
+    {awaiting > 0 && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-secondary/50 px-4 py-3">
+      <p className="text-sm font-medium text-foreground">Você tem {awaiting} {awaiting === 1 ? "conteúdo esperando" : "conteúdos esperando"} sua avaliação neste mês.</p>
+      <button type="button" onClick={() => setFiltro("pendentes")} className="rounded-lg bg-foreground px-3 py-2 text-xs font-semibold text-background hover:opacity-90">Ver pendências</button>
+    </div>}
+    <div className="flex gap-2 overflow-x-auto pb-2 sm:flex-wrap" role="group" aria-label="Filtrar conteúdos">
+      {filters.map((f) => <button key={f.id} type="button" onClick={() => setFiltro(f.id)} aria-pressed={filtro === f.id} className={cn("shrink-0 rounded-full border px-3 py-2.5 text-xs font-medium transition-colors", filtro === f.id ? "border-foreground bg-foreground text-background" : "border-border bg-card text-muted-foreground hover:text-foreground")}>{f.label} ({f.count})</button>)}
     </div>
-    {!filtrados.length ? <Empty>{data.length ? "Nenhum conteúdo neste filtro." : `Nenhum conteúdo disponível em ${monthLabel(mes)}.`}</Empty> : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    {!filtrados.length ? <Empty>{data.length ? "Nenhum conteúdo neste filtro." : `Nenhum conteúdo disponível em ${monthLabel(mes)}.`}</Empty> : <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {filtrados.map((c) => <Link key={c.id} to="/meu-portal/conteudo/$conteudoId" params={{ conteudoId: c.id }} onClick={onOpen ? (e) => { e.preventDefault(); onOpen(c.id); } : undefined} className="group overflow-hidden rounded-xl border border-border bg-card transition-shadow hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
         <PortalThumbnail c={c}/>
         <div className="space-y-2 p-4"><h3 className="line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-foreground">{c.titulo || "Conteúdo"}</h3><p className="text-xs text-muted-foreground">{[publicationFormat(c.formato) || c.canal, fmtShort(c.data_prevista)].filter(Boolean).join(" · ") || monthLabel(competencia(c))}</p>
@@ -187,7 +192,7 @@ function ApprovalCard({ c, clienteId, detailLink }: { c: Item; clienteId: string
         <StatusBadge variant={CONTENT_STATUS_VARIANT[c.status]}>{CONTENT_STATUS_LABEL[c.status]}</StatusBadge>
         {detailLink && <Link to="/meu-portal/conteudo/$conteudoId" params={{ conteudoId: c.id }} className="text-[13px] text-muted-foreground hover:text-foreground">Abrir</Link>}
       </header>
-      <div className="grid gap-6 p-5 md:grid-cols-2">
+      <div className="grid min-w-0 gap-5 p-3 sm:p-5 md:grid-cols-2">
         <div className="space-y-3">
           <Media midias={v.midias} />
           {pending(c) && <Decision label="Arte" state={v.status_arte} onDecide={(d, t) => avaliar("arte", d, t)} />}
@@ -220,9 +225,9 @@ function Decision({ label, state, onDecide }: { label: string; state: string; on
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-medium text-foreground">{label}</span>
         <span className={cn("text-[12px]", state === "aprovado" ? "text-success" : state === "alteracao_solicitada" ? "text-destructive" : "text-muted-foreground")}>{lbl(state)}</span>
-        <div className="ml-auto flex gap-2">
-          <button disabled={busy} onClick={() => setPedindo(!pedindo)} className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-card px-3 text-[13px] text-foreground hover:bg-accent disabled:opacity-50"><RotateCcw size={13} /> Solicitar alteração</button>
-          <button disabled={busy || state === "aprovado"} onClick={() => run("aprovado")} className="inline-flex h-8 items-center gap-1 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground hover:bg-primary-hover disabled:opacity-50"><Check size={13} /> Aprovar</button>
+        <div className="ml-auto flex flex-wrap gap-2">
+          <button disabled={busy} onClick={() => setPedindo(!pedindo)} className="inline-flex min-h-11 items-center gap-1 rounded-md border border-border bg-card px-3 text-[13px] text-foreground hover:bg-accent disabled:opacity-50"><RotateCcw size={13} /> Solicitar alteração</button>
+          <button disabled={busy || state === "aprovado"} onClick={() => run("aprovado")} className="inline-flex min-h-11 items-center gap-1 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground hover:bg-primary-hover disabled:opacity-50"><Check size={13} /> Aprovar</button>
         </div>
       </div>
       {pedindo && (
@@ -270,22 +275,66 @@ function VersionView({ v }: { v: Versao }) {
 function Media({ midias }: { midias: VMidia[] }) {
   const sorted = [...(midias ?? [])].sort((a, b) => a.ordem - b.ordem);
   const { data: urls = [] } = useQuery({
-    queryKey: ["portal-midia", sorted.map((m) => m.storage_path).join("|")],
+    queryKey: ["portal-midia", sorted.map((m) => `${m.bucket}/${m.storage_path}`).join("|")],
     queryFn: () => Promise.all(sorted.map((m) => signedUrl(m.bucket, m.storage_path))),
     staleTime: 30 * 60_000,
   });
   const [i, setI] = useState(0);
-  if (!sorted.length) return <div className="flex aspect-[4/5] items-center justify-center rounded-md border border-dashed border-border text-[13px] text-muted-foreground">Sem mídia</div>;
-  const m = sorted[Math.min(i, sorted.length - 1)]; const url = urls[Math.min(i, sorted.length - 1)];
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const total = sorted.length;
+  const active = Math.min(i, Math.max(total - 1, 0));
+  const go = (direction: number) => setI((old) => Math.min(Math.max(old + direction, 0), total - 1));
+  if (!total) return <div className="flex aspect-[4/5] items-center justify-center rounded-md border border-dashed border-border text-[13px] text-muted-foreground">Sem mídia</div>;
+  const m = sorted[active];
+  const url = urls[active];
   return (
-    <div>
-      {url ? (m.tipo === "video" ? <video src={url} controls className="aspect-[4/5] w-full rounded-md bg-muted object-contain" /> : <img src={url} alt="" className="aspect-[4/5] w-full rounded-md bg-muted object-cover" />)
-        : <div className="flex aspect-[4/5] items-center justify-center rounded-md bg-muted"><Film size={18} className="text-muted-foreground" /></div>}
-      {sorted.length > 1 && (
-        <div className="mt-2 flex justify-center gap-1.5">
-          {sorted.map((_, k) => <button key={k} onClick={() => setI(k)} aria-label={`Imagem ${k + 1}`} className={cn("h-1.5 w-6 rounded-full", k === i ? "bg-foreground" : "bg-border")} />)}
+    <div className="min-w-0" aria-label={`Carrossel de mídias: ${total} ${total === 1 ? "item" : "itens"}`}>
+      <div
+        className="group/media relative mx-auto aspect-[4/5] w-full max-w-[540px] touch-pan-y overflow-hidden rounded-lg bg-muted"
+        tabIndex={total > 1 ? 0 : undefined}
+        role={total > 1 ? "region" : undefined}
+        aria-roledescription={total > 1 ? "carrossel" : undefined}
+        aria-label={total > 1 ? `Mídia ${active + 1} de ${total}. Deslize para os lados ou use as setas.` : undefined}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowRight") { e.preventDefault(); go(1); }
+          if (e.key === "ArrowLeft") { e.preventDefault(); go(-1); }
+        }}
+        onTouchStart={(e) => { touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }}
+        onTouchEnd={(e) => {
+          const first = touchStart.current;
+          touchStart.current = null;
+          if (!first || !total || total < 2) return;
+          const dx = e.changedTouches[0].clientX - first.x;
+          const dy = e.changedTouches[0].clientY - first.y;
+          if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.25) go(dx < 0 ? 1 : -1);
+        }}
+        onTouchCancel={() => { touchStart.current = null; }}
+      >
+        {url ? (m.tipo === "video"
+          ? <video key={m.storage_path} src={url} controls playsInline preload="metadata" className="h-full w-full object-contain" />
+          : <img key={m.storage_path} src={url} alt={`Arte ${active + 1} de ${total}`} draggable={false} className="h-full w-full select-none object-contain" />)
+          : <div className="flex h-full w-full items-center justify-center"><Film size={22} className="text-muted-foreground" /></div>}
+        {total > 1 && <>
+          <button type="button" onClick={() => go(-1)} disabled={active === 0} aria-label="Imagem anterior"
+            className="absolute left-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-background/90 text-foreground shadow-md transition hover:bg-background focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-30 sm:left-3">
+            <ChevronLeft size={22} />
+          </button>
+          <button type="button" onClick={() => go(1)} disabled={active === total - 1} aria-label="Próxima imagem"
+            className="absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-background/90 text-foreground shadow-md transition hover:bg-background focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-30 sm:right-3">
+            <ChevronRight size={22} />
+          </button>
+          <span className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-foreground/80 px-3 py-1 text-xs font-medium tabular-nums text-background">{active + 1} / {total}</span>
+        </>}
+      </div>
+      {total > 1 && <>
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-1" role="group" aria-label="Selecionar imagem do carrossel">
+          {sorted.map((_, k) => <button key={k} type="button" onClick={() => setI(k)} aria-label={`Ver imagem ${k + 1} de ${total}`} aria-current={k === active ? "true" : undefined}
+            className="flex h-10 min-w-10 items-center justify-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
+            <span className={cn("h-1.5 w-6 rounded-full transition-colors", k === active ? "bg-foreground" : "bg-border")} />
+          </button>)}
         </div>
-      )}
+        <p className="text-center text-xs text-muted-foreground">Deslize para o lado para ver as próximas artes</p>
+      </>}
     </div>
   );
 }
@@ -398,9 +447,9 @@ function SimpleApproval({ c, clienteId, readOnly }: { c: Item; clienteId: string
   </div>;
   return <div className="space-y-5">
     {v.retirada_em && <p role="status" className="text-sm text-muted-foreground">Esta versão foi retirada para revisão. Aguarde um novo envio.</p>}
-    <div className="grid gap-5 lg:grid-cols-2">
-      <section className="space-y-3"><div className="rounded-xl border border-border bg-card p-3"><Media midias={v.midias}/></div>{part("arte","1. Avaliar arte")}</section>
-      <section className="space-y-3"><div className="rounded-xl border border-border bg-card p-5"><div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold">Legenda para Instagram</h2><span className="text-xs text-muted-foreground">Versão {v.numero}</span></div><div className="whitespace-pre-wrap text-sm leading-7">{v.legenda || <span className="text-muted-foreground">Legenda ainda não disponível.</span>}{v.hashtags && <p className="mt-4 text-muted-foreground">{v.hashtags}</p>}</div><button type="button" onClick={()=>{void navigator.clipboard.writeText([v.legenda,v.hashtags].filter(Boolean).join("\n\n")); toast.success("Legenda copiada.");}} className="mt-4 inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs"><Copy size={13}/> Copiar legenda</button></div>{part("legenda","2. Avaliar legenda")}</section>
+    <div className="grid min-w-0 gap-5 lg:grid-cols-2">
+      <section className="min-w-0 space-y-3"><div className="rounded-xl border border-border bg-card p-2 sm:p-3"><Media midias={v.midias}/></div>{part("arte","1. Avaliar arte")}</section>
+      <section className="min-w-0 space-y-3"><div className="rounded-xl border border-border bg-card p-3 sm:p-5"><div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold">Legenda para Instagram</h2><span className="text-xs text-muted-foreground">Versão {v.numero}</span></div><div className="whitespace-pre-wrap text-sm leading-7">{v.legenda || <span className="text-muted-foreground">Legenda ainda não disponível.</span>}{v.hashtags && <p className="mt-4 text-muted-foreground">{v.hashtags}</p>}</div><button type="button" onClick={()=>{void navigator.clipboard.writeText([v.legenda,v.hashtags].filter(Boolean).join("\n\n")); toast.success("Legenda copiada.");}} className="mt-4 inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs"><Copy size={13}/> Copiar legenda</button></div>{part("legenda","2. Avaliar legenda")}</section>
     </div>
     {canReview && <div className="rounded-xl border border-border bg-card p-4 sm:p-5"><label htmlFor="portal-observacoes" className="text-sm font-semibold">Observações adicionais <span className="font-normal text-muted-foreground">(opcional)</span></label><textarea id="portal-observacoes" value={message} onChange={(e)=>setMessage(e.target.value)} rows={2} placeholder="Quer acrescentar alguma informação sobre a legenda?" className="mt-2 w-full rounded-lg border border-input bg-background p-3 text-sm"/><p className="mt-1 text-xs text-muted-foreground">As observações serão enviadas com a avaliação da legenda.</p><button disabled={busy || !(["arte","legenda"] as const).some((key)=>v[`status_${key}`]!=="aprovado" && !!choices[key])} onClick={send} className="mt-4 w-full rounded-lg bg-foreground px-5 py-3 text-sm font-medium text-background disabled:opacity-50">{busy ? "Enviando…" : "Enviar avaliação"}</button></div>}
   </div>;
