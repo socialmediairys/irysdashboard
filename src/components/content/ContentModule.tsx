@@ -186,8 +186,30 @@ function CardArtwork({ c, onPreview }: { c: Conteudo; onPreview: (c: Conteudo) =
       onClick={(e) => { e.preventDefault(); e.stopPropagation(); onPreview(c); }}
       className="group/art relative mb-2 block w-full overflow-hidden rounded-md border border-border bg-muted/40 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <div className="flex aspect-[4/5] max-h-56 w-full items-center justify-center overflow-hidden">
-        {first.tipo === "imagem" && url ? <img src={url} alt={`Arte de ${c.titulo || "conteúdo"}`} loading="lazy" className="h-full w-full object-contain" />
-          : <span className="flex flex-col items-center gap-1.5 text-xs text-muted-foreground">{first.tipo === "video" ? <Film size={24} /> : <Images size={24} />}{first.tipo === "video" ? "Visualizar vídeo" : "Carregando arte…"}</span>}
+        {first.tipo === "imagem" && url ? (
+          <img src={url} alt={`Arte de ${c.titulo || "conteúdo"}`} loading="lazy" className="h-full w-full object-contain" />
+        ) : first.tipo === "video" && url ? (
+          <video
+            key={first.id}
+            src={url}
+            muted
+            playsInline
+            preload="auto"
+            aria-label={`Prévia do vídeo de ${c.titulo || "conteúdo"}`}
+            onLoadedMetadata={(e) => {
+              const video = e.currentTarget;
+              if (Number.isFinite(video.duration) && video.duration > 0.1) {
+                video.currentTime = 0.1;
+              }
+            }}
+            className="pointer-events-none h-full w-full object-contain"
+          />
+        ) : (
+          <span className="flex flex-col items-center gap-1.5 text-xs text-muted-foreground">
+            {first.tipo === "video" ? <Film size={24} /> : <Images size={24} />}
+            Carregando mídia…
+          </span>
+        )}
       </div>
       <span className="absolute bottom-1.5 right-1.5 rounded bg-background/90 px-2 py-1 text-[11px] font-medium text-foreground shadow-sm">{medias.length > 1 ? `${medias.length} mídias · ` : ""}Ampliar</span>
     </button>
