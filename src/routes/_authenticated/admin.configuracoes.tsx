@@ -1,44 +1,108 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CalendarDays, FileText, Scale, UserCheck, Users, type LucideIcon } from "lucide-react";
-import Painel360 from "@/components/Painel360";
+import {
+  ArrowUpRight, CalendarDays, CreditCard, FileText, Fingerprint,
+  Globe2, LockKeyhole, Palette, Scale, Settings2, ShieldCheck,
+  SlidersHorizontal, UserCheck, Users, Workflow, type LucideIcon,
+} from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 
 export const Route = createFileRoute("/_authenticated/admin/configuracoes")({
-  head: () => ({ meta: [{ title: "Configurações — Irys" }] }),
+  head: () => ({ meta: [{ title: "Configurações — Irys SM" }] }),
   component: ConfigRoute,
 });
 
-const LINKS: { to: string; label: string; desc: string; icon: LucideIcon }[] = [
-  { to: "/admin/equipe", label: "Equipe", desc: "Membros e papéis", icon: Users },
-  { to: "/admin/cadastros", label: "Cadastros pendentes", desc: "Aprovar novos clientes", icon: UserCheck },
-  { to: "/admin/juridico", label: "Jurídico e documentos", desc: "Contratos e documentos", icon: Scale },
-  { to: "/admin/portal-conteudos", label: "Portais dos clientes", desc: "Conteúdos da Central do Cliente", icon: FileText },
-  { to: "/admin/agenda", label: "Agenda", desc: "Compromissos e Google Calendar", icon: CalendarDays },
+type Setting = {
+  label: string;
+  description: string;
+  icon: LucideIcon;
+  to?: "/admin/equipe" | "/admin/cadastros" | "/admin/juridico" | "/admin/portal-conteudos" | "/admin/agenda";
+};
+const GROUPS: { title: string; detail: string; items: Setting[] }[] = [
+  {
+    title: "Equipe e acessos",
+    detail: "Pessoas e permissões da operação.",
+    items: [
+      { label: "Equipe", description: "Membros e papéis cadastrados", icon: Users, to: "/admin/equipe" },
+      { label: "Cadastros pendentes", description: "Solicitações de acesso e aprovação", icon: UserCheck, to: "/admin/cadastros" },
+      { label: "Segurança e acessos", description: "Políticas por organização e registros de acesso", icon: LockKeyhole },
+    ],
+  },
+  {
+    title: "Operação e clientes",
+    detail: "Documentos, experiência dos clientes e ferramentas de trabalho.",
+    items: [
+      { label: "Modelos de contratos", description: "Documentos da prestação de serviços", icon: Scale, to: "/admin/juridico" },
+      { label: "Conteúdos do portal", description: "Materiais de orientação para clientes", icon: FileText, to: "/admin/portal-conteudos" },
+      { label: "Agenda", description: "Compromissos e Google Calendar", icon: CalendarDays, to: "/admin/agenda" },
+      { label: "Fluxos de aprovação", description: "Prazos, responsáveis e padrões de revisão", icon: Workflow },
+    ],
+  },
+  {
+    title: "Sua organização",
+    detail: "Identidade e preferências, sem substituir o design do Irys.",
+    items: [
+      { label: "Dados da organização", description: "Nome comercial, documentos e dados de contato", icon: Settings2 },
+      { label: "Identidade da marca", description: "Logo, cor de destaque e apresentação no portal", icon: Palette },
+      { label: "Preferências e notificações", description: "Alertas, e-mails e lembretes", icon: SlidersHorizontal },
+      { label: "Domínio personalizado", description: "Endereço do portal e marca da agência", icon: Globe2 },
+    ],
+  },
+  {
+    title: "Assinatura e dados",
+    detail: "Recursos previstos para a comercialização do Irys SM.",
+    items: [
+      { label: "Plano e assinatura", description: "Comparação, pagamento e gestão do plano", icon: CreditCard },
+      { label: "Privacidade e dados", description: "Exportação, retenção e controles da organização", icon: ShieldCheck },
+      { label: "Identificação da organização", description: "Código interno, membros e isolamento de dados", icon: Fingerprint },
+    ],
+  },
 ];
+
+function SettingTile({ item }: { item: Setting }) {
+  const Icon = item.icon;
+  const contents = (
+    <>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground">
+        <Icon size={18} strokeWidth={1.6} aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold text-foreground">{item.label}</span>
+        <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{item.description}</span>
+      </span>
+      {item.to ? <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden /> :
+        <span className="shrink-0 rounded-full border border-border px-2 py-1 text-[10px] text-muted-foreground">Planejado</span>}
+    </>
+  );
+  const cls = "flex min-h-24 items-start gap-3 rounded-xl border border-border bg-card p-4 text-left transition-colors";
+  return item.to ? (
+    <Link to={item.to} className={`${cls} hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}>
+      {contents}
+    </Link>
+  ) : (
+    <div className={`${cls} opacity-80`} aria-label={`${item.label}: funcionalidade planejada`}>
+      {contents}
+    </div>
+  );
+}
 
 function ConfigRoute() {
   return (
     <div className="space-y-8">
-      <PageHeader title="Configurações" description="Equipe, cadastros, documentos, integrações e sua conta." className="mb-0" />
-      <section>
-        <h2 className="mb-3 text-sm font-medium text-muted-foreground">Administração</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-          {LINKS.map(({ to, label, desc, icon: Icon }) => (
-            <Link
-              key={to}
-              to={to}
-              className="flex items-start gap-3 rounded-lg border border-border bg-card p-4 transition-colors hover:bg-accent"
-            >
-              <Icon size={18} strokeWidth={1.6} className="mt-0.5 shrink-0 text-muted-foreground" />
-              <div className="min-w-0">
-                <div className="text-sm font-medium text-foreground">{label}</div>
-                <div className="text-xs text-muted-foreground">{desc}</div>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-      <Painel360 section="config" />
+      <PageHeader title="Configurações" description="Administre sua operação e prepare sua organização para crescer." className="mb-0" />
+      <div className="rounded-xl border border-border bg-secondary/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+        Os recursos com o selo <strong className="text-foreground">Planejado</strong> fazem parte da evolução do Irys SM e ainda não estão disponíveis. Links ativos levam aos módulos atuais.
+      </div>
+      {GROUPS.map((group) => (
+        <section key={group.title} aria-label={group.title} className="space-y-3">
+          <div>
+            <h2 className="text-base font-semibold text-foreground">{group.title}</h2>
+            <p className="mt-1 text-xs text-muted-foreground">{group.detail}</p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {group.items.map((item) => <SettingTile key={item.label} item={item} />)}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }
