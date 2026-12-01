@@ -5,6 +5,7 @@ import {
   SlidersHorizontal, UserCheck, Users, Workflow, type LucideIcon,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
+import Painel360 from "@/components/Painel360";
 
 export const Route = createFileRoute("/_authenticated/admin/configuracoes")({
   head: () => ({ meta: [{ title: "Configurações — Irys SM" }] }),
@@ -89,6 +90,7 @@ function ConfigRoute() {
   return (
     <div className="space-y-8">
       <PageHeader title="Configurações" description="Administre sua operação e prepare sua organização para crescer." className="mb-0" />
+      <Painel360 section="config" />
       <div className="rounded-xl border border-border bg-secondary/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
         Os recursos com o selo <strong className="text-foreground">Planejado</strong> fazem parte da evolução do Irys SM e ainda não estão disponíveis. Links ativos levam aos módulos atuais.
       </div>
