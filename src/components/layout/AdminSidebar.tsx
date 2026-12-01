@@ -3,7 +3,7 @@ import { BrandLogo } from "@/components/brand/BrandLogo";
 import {
   LayoutDashboard, Users, Compass, Workflow, TrendingUp,
   Wallet, Images, ChartNoAxesCombined, Settings, PanelLeftClose,
-  PanelLeftOpen, X, CalendarDays, Scale,
+  PanelLeftOpen, X, CalendarDays, Scale, ReceiptText,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { canAccess } from "@/lib/permissions";
@@ -11,7 +11,6 @@ import { canAccess } from "@/lib/permissions";
 type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; match?: string[] };
 type NavGroup = { title: string; items: NavItem[] };
 
-/** Uma entrada para a operação, preservando URLs antigas para links profundos e favoritos. */
 export const ADMIN_NAV: NavItem[] = [
   { to: "/admin/visao-geral", label: "Início", icon: LayoutDashboard },
   { to: "/admin/sprints", label: "Operação", icon: Workflow, match: ["/admin/conteudo", "/admin/portal-conteudos"] },
@@ -19,14 +18,15 @@ export const ADMIN_NAV: NavItem[] = [
   { to: "/admin/clientes", label: "Clientes", icon: Users },
   { to: "/admin/crm", label: "Comercial", icon: TrendingUp },
   { to: "/admin/financeiro", label: "Financeiro", icon: Wallet },
+  { to: "/admin/cobrancas", label: "Cobranças", icon: ReceiptText },
   { to: "/admin/relatorios", label: "Resultados", icon: ChartNoAxesCombined, match: ["/admin/metricas-sociais"] },
   { to: "/admin/estrategia", label: "Estratégia", icon: Compass },
   { to: "/admin/biblioteca-midia", label: "Biblioteca", icon: Images },
 ];
 const NAV_GROUPS: NavGroup[] = [
   { title: "Operação", items: ADMIN_NAV.slice(0, 3) },
-  { title: "Negócio", items: ADMIN_NAV.slice(3, 7) },
-  { title: "Recursos", items: ADMIN_NAV.slice(7) },
+  { title: "Negócio", items: ADMIN_NAV.slice(3, 8) },
+  { title: "Recursos", items: ADMIN_NAV.slice(8) },
 ];
 export const ADMIN_SETTINGS: NavItem = {
   to: "/admin/configuracoes", label: "Configurações", icon: Settings,
@@ -35,7 +35,6 @@ export const ADMIN_SETTINGS: NavItem = {
 function isActive(pathname: string, item: NavItem) {
   return [item.to, ...(item.match ?? [])].some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
-
 export function AdminSidebar({
   collapsed, onToggleCollapsed, mobileOpen, onCloseMobile, roles = [],
 }: {
