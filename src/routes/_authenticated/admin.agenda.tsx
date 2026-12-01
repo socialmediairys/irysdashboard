@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import Painel360 from "@/components/Painel360";
+import { GoogleAgendaPage } from "@/components/agenda/GoogleAgendaPage";
 
 export const Route = createFileRoute("/_authenticated/admin/agenda")({
-  head: () => ({ meta: [{ title: "Agenda — Irys" }] }),
-  component: () => <Painel360 section="agenda" />,
+  head: () => ({ meta: [{ title: "Agenda — Irys SM" }, { name: "description", content: "Agenda conectada ao Google Calendar, organizada por dia e por compromissos." }] }),
+  component: GoogleAgendaPage,
 });
