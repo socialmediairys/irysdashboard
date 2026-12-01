@@ -16,8 +16,9 @@ import {
   FileText,
   Music,
   Video as VideoIcon,
-  Package,
+  Package, GraduationCap, FolderOpen,
 } from "lucide-react";
+import { AcademyPanel } from "@/components/resources/AcademyPanel";
 
 export const Route = createFileRoute("/_authenticated/admin/biblioteca-midia")({
   head: () => ({
@@ -87,6 +88,7 @@ const iconFor = (t: Arquivo["tipo_arquivo"]) => {
 };
 
 function BibliotecaMidiaPage() {
+  const [area, setArea] = useState<"arquivos" | "academia">("arquivos");
   const [arquivos, setArquivos] = useState<Arquivo[]>([]);
   const [loading, setLoading] = useState(true);
   const [bucketFiltro, setBucketFiltro] = useState<string>("todos");
@@ -154,9 +156,20 @@ function BibliotecaMidiaPage() {
   }
 
   return (
-    <div>
+    <div className="space-y-5">
+      <div className="flex flex-wrap gap-2 rounded-xl border border-border bg-card p-2" role="tablist" aria-label="Recursos Irys">
+        <button role="tab" aria-selected={area === "arquivos"} onClick={() => setArea("arquivos")}
+          className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium sm:flex-none ${area === "arquivos" ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary/50"}`}>
+          <FolderOpen size={16} /> Minha biblioteca
+        </button>
+        <button role="tab" aria-selected={area === "academia"} onClick={() => setArea("academia")}
+          className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium sm:flex-none ${area === "academia" ? "bg-secondary text-foreground" : "text-muted-foreground hover:bg-secondary/50"}`}>
+          <GraduationCap size={16} /> Academia Irys
+        </button>
+      </div>
+      {area === "academia" ? <AcademyPanel /> : <>
       <PageHeader
-        title="Biblioteca de Mídia"
+        title="Minha Biblioteca"
         description={`${filtrados.length} de ${arquivos.length} arquivos · ${fmtBytes(totalBytes)} usados. Mídias de conteúdos ficam no próprio conteúdo.`}
         actions={
           <Button variant={mostraUpload ? "outline" : "default"} onClick={() => setMostraUpload((v) => !v)}>
@@ -306,6 +319,7 @@ function BibliotecaMidiaPage() {
           </div>
         )}
       </div>
+      </>}
     </div>
   );
 }
