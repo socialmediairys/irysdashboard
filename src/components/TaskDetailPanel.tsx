@@ -123,22 +123,31 @@ function TagsProp({ taskId }: { taskId: string }) {
 }
 
 /* ---------------- Conteúdo relacionado ---------------- */
-function ContentProp({ task, onSet }: { task: TaskRow; onSet: (v: string | null) => void }) {
-  const [opts, setOpts] = useState<{ id: string; titulo: string | null; data_prevista: string | null }[]>([]);
+function ContentProp({ task, onSet }: { task: TaskRow; onSet: (patch: Partial<TaskRow>) => void }) {
+  const [opts, setOpts] = useState<{ id: string; titulo: string | null; data_prevista: string | null; cliente_id: string | null }[]>([]);
   useEffect(() => {
-    let q = db("conteudos").select("id,titulo,data_prevista").order("data_prevista", { ascending: false, nullsFirst: false }).limit(200);
+    let q = db("conteudos").select("id,titulo,data_prevista,cliente_id").order("data_prevista", { ascending: false, nullsFirst: false }).limit(200);
     if (task.cliente_id) q = q.eq("cliente_id", task.cliente_id);
     q.then(async ({ data }: { data: typeof opts | null }) => {
       const list = data ?? [];
       if (task.conteudo_id && !list.some((c) => c.id === task.conteudo_id)) {
-        const { data: one } = await db("conteudos").select("id,titulo,data_prevista").eq("id", task.conteudo_id).maybeSingle();
+        const { data: one } = await db("conteudos").select("id,titulo,data_prevista,cliente_id").eq("id", task.conteudo_id).maybeSingle();
         setOpts(one ? [one, ...list] : list);
       } else setOpts(list);
     });
   }, [task.cliente_id, task.conteudo_id]);
   return (
     <div className="flex items-center gap-1">
-      <Select value={task.conteudo_id ?? "none"} onValueChange={(v) => onSet(v === "none" ? null : v)}>
+      <Select
+        value={task.conteudo_id ?? "none"}
+        onValueChange={(v) => {
+          if (v === "none") return onSet({ conteudo_id: null });
+          const chosen = opts.find((c) => c.id === v);
+          const patch: Partial<TaskRow> = { conteudo_id: v };
+          if (!task.cliente_id && chosen?.cliente_id) patch.cliente_id = chosen.cliente_id;
+          onSet(patch);
+        }}
+      >
         <SelectTrigger className={ghostTrigger} aria-label="Conteúdo relacionado"><SelectValue placeholder="Nenhum" /></SelectTrigger>
         <SelectContent>
           <SelectItem value="none">Nenhum</SelectItem>
@@ -381,10 +390,17 @@ export function TaskDetailPanel({
 
   const duplicate = async () => {
     if (!task) return;
+    let dupClienteId = task.cliente_id;
+    let dupConteudoId = task.conteudo_id;
+    if (dupConteudoId && !dupClienteId) {
+      const { data: c } = await db("conteudos").select("cliente_id").eq("id", dupConteudoId).maybeSingle();
+      if (c?.cliente_id) dupClienteId = c.cliente_id;
+      else dupConteudoId = null;
+    }
     const { data, error } = await db("tarefas").insert({
-      titulo: `${task.titulo} (cópia)`, descricao: task.descricao, cliente_id: task.cliente_id, sprint_id: task.sprint_id,
+      titulo: `${task.titulo} (cópia)`, descricao: task.descricao, cliente_id: dupClienteId, sprint_id: task.sprint_id,
       assignee_id: task.assignee_id, prioridade: task.prioridade, prazo: task.prazo, tipo: task.tipo ?? "outro",
-      conteudo_id: task.conteudo_id, tempo_estimado_minutos: task.tempo_estimado_minutos, status: "not_started", timer_status: "stopped",
+      conteudo_id: dupConteudoId, tempo_estimado_minutos: task.tempo_estimado_minutos, status: "not_started", timer_status: "stopped",
     }).select("id").single();
     if (error) return toast.error("Não foi possível duplicar.");
     const [tags, subs] = await Promise.all([
@@ -477,7 +493,15 @@ export function TaskDetailPanel({
                     </Select>
                   </Prop>
                   <Prop label="Cliente">
-                    <Select value={task.cliente_id ?? "none"} onValueChange={(v) => save({ cliente_id: v === "none" ? null : v })}>
+                    <Select
+                      value={task.cliente_id ?? "none"}
+                      onValueChange={(v) => {
+                        const nextCliente = v === "none" ? null : v;
+                        const patch: Partial<TaskRow> = { cliente_id: nextCliente };
+                        if (task.conteudo_id && nextCliente !== task.cliente_id) patch.conteudo_id = null;
+                        void save(patch);
+                      }}
+                    >
                       <SelectTrigger className={ghostTrigger} aria-label="Cliente"><SelectValue placeholder="Vazio" /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="none">Sem cliente</SelectItem>
@@ -516,7 +540,7 @@ export function TaskDetailPanel({
                     />
                   </Prop>
                   <Prop label="Tags"><TagsProp taskId={task.id} /></Prop>
-                  <Prop label="Conteúdo relacionado"><ContentProp task={task} onSet={(v) => save({ conteudo_id: v })} /></Prop>
+                  <Prop label="Conteúdo relacionado"><ContentProp task={task} onSet={(patch) => void save(patch)} /></Prop>
                   <Prop label="Tempo estimado">
                     <input
                       value={estimate}
