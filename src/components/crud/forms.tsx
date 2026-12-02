@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { supabase } from "@/integrations/supabase/client";
+import { validateBillingConsent } from "@/lib/billing-consent";
 
 /* ---------- helpers ---------- */
 export type ClienteRef = { id: string; nome: string };
@@ -126,6 +128,16 @@ export type ClienteFormValues = {
   status_contrato: string;
   email: string | null;
   telefone: string | null;
+  whatsapp_authorized: boolean;
+  whatsapp_consent_evidence: string;
+};
+
+export type ClienteConsentMeta = {
+  loading: boolean;
+  error: string | null;
+  isAdmin: boolean;
+  hasExistingConsent: boolean;
+  existingEvidence: string | null;
 };
 const CLIENTE_PLANOS = ["Social Media Básico", "Social Media Intermediário", "Social Media Avançado", "Parceria SM", "Material Impresso", "Outro"];
 const CLIENTE_STATUS: { v: string; label: string }[] = [
@@ -135,12 +147,17 @@ const CLIENTE_STATUS: { v: string; label: string }[] = [
   { v: "cancelado", label: "Inativo" },
 ];
 
-export function ClienteForm({ value, onChange, errors }: {
+export function ClienteForm({ value, onChange, errors, consentMeta }: {
   value: ClienteFormValues;
   onChange: (v: ClienteFormValues) => void;
   errors: Partial<Record<keyof ClienteFormValues, string>>;
+  consentMeta?: ClienteConsentMeta;
 }) {
   const set = <K extends keyof ClienteFormValues>(k: K, v: ClienteFormValues[K]) => onChange({ ...value, [k]: v });
+  const consentLoading = consentMeta?.loading ?? false;
+  const consentError = consentMeta?.error ?? null;
+  const isAdmin = consentMeta?.isAdmin ?? false;
+  const consentDisabled = consentLoading || Boolean(consentError) || !isAdmin;
   return (
     <>
       <Field label="Nome do cliente" required error={errors.nome}>
@@ -166,7 +183,7 @@ export function ClienteForm({ value, onChange, errors }: {
       <Field label="E-mail" error={errors.email}>
         <Input type="email" value={value.email ?? ""} onChange={(e) => set("email", e.target.value)} />
       </Field>
-      <Field label="Telefone / WhatsApp do cliente">
+      <Field label="Telefone / WhatsApp do cliente" error={errors.telefone}>
         <Input
           value={value.telefone ?? ""}
           onChange={(e) => set("telefone", maskBrPhone(e.target.value))}
@@ -176,16 +193,76 @@ export function ClienteForm({ value, onChange, errors }: {
         />
         <p className="text-xs text-muted-foreground">Necessário para receber cobranças via WhatsApp</p>
       </Field>
+      <div className="rounded-lg border border-border bg-muted/30 p-3.5 space-y-3">
+        <div className="space-y-1">
+          <p className="text-sm font-medium text-foreground">Comunicações financeiras no WhatsApp</p>
+          <p className="text-xs text-muted-foreground">
+            Registro da autorização recebida externamente do cliente (não é uma aprovação feita dentro do Irys).
+          </p>
+        </div>
+        {consentLoading && (
+          <p className="text-xs text-muted-foreground">Carregando status de autorização...</p>
+        )}
+        {!consentLoading && consentError && (
+          <p className="text-xs text-destructive">
+            Não foi possível carregar o status atual de autorização. Edição bloqueada para evitar alteração acidental.
+          </p>
+        )}
+        {!consentLoading && !consentError && !isAdmin && (
+          <p className="text-xs text-muted-foreground">
+            Visualização somente leitura. Apenas administradores podem registrar ou alterar esta autorização.
+          </p>
+        )}
+        <label
+          htmlFor="cliente-whatsapp-authorized"
+          className={`flex items-start gap-2.5 min-h-11 py-1 text-sm ${consentDisabled ? "cursor-not-allowed opacity-70" : "cursor-pointer"}`}
+        >
+          <Checkbox
+            id="cliente-whatsapp-authorized"
+            className="mt-0.5"
+            checked={value.whatsapp_authorized}
+            disabled={consentDisabled}
+            onCheckedChange={(checked) => set("whatsapp_authorized", checked === true)}
+          />
+          <span className="leading-snug">Cliente autorizou receber avisos de pagamento por WhatsApp</span>
+        </label>
+        {value.whatsapp_authorized && (
+          <Field label="Evidência do aceite" required error={errors.whatsapp_consent_evidence}>
+            <Textarea
+              rows={2}
+              disabled={consentDisabled}
+              value={value.whatsapp_consent_evidence}
+              onChange={(e) => set("whatsapp_consent_evidence", e.target.value)}
+              placeholder="Ex.: cláusula 5ª do contrato de 10/11/2026 ou mensagem de aceite no WhatsApp"
+            />
+          </Field>
+        )}
+        {!value.whatsapp_authorized && consentMeta?.hasExistingConsent && consentMeta.existingEvidence && (
+          <p className="text-xs text-muted-foreground">
+            Ao salvar desmarcado, os avisos serão pausados e a evidência anterior será preservada no registro conforme LGPD.
+          </p>
+        )}
+      </div>
     </>
   );
 }
 export const CLIENTE_DEFAULTS: ClienteFormValues = {
   nome: "", plano_label: "Social Media Básico", valor_mensal: null, status_contrato: "pendente_assinatura", email: null, telefone: null,
+  whatsapp_authorized: false, whatsapp_consent_evidence: "",
 };
-export function validateCliente(v: ClienteFormValues) {
+export function validateCliente(v: ClienteFormValues, opts?: { canEditConsent?: boolean }) {
   const e: Partial<Record<keyof ClienteFormValues, string>> = {};
   if (!v.nome.trim()) e.nome = "Nome é obrigatório";
   if (v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) e.email = "E-mail inválido";
+  Object.assign(
+    e,
+    validateBillingConsent({
+      authorized: v.whatsapp_authorized,
+      consent_evidence: v.whatsapp_consent_evidence,
+      telefone: v.telefone,
+      canEditConsent: opts?.canEditConsent ?? false,
+    }),
+  );
   return e;
 }
 
