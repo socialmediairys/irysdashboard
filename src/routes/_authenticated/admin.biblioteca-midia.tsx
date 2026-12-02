@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,7 @@ import {
   Music,
   Video as VideoIcon,
   Package, GraduationCap, FolderOpen,
+  ExternalLink,
 } from "lucide-react";
 import { AcademyPanel } from "@/components/resources/AcademyPanel";
 
@@ -87,6 +88,25 @@ const iconFor = (t: Arquivo["tipo_arquivo"]) => {
   }
 };
 
+type MediaKind = "image" | "pdf" | "video" | "audio" | "other";
+const IMAGE_EXT_RE = /\.(jpe?g|png|webp|gif|avif|svg)$/i;
+const PDF_EXT_RE = /\.pdf$/i;
+const VIDEO_EXT_RE = /\.(mp4|mov|webm|m4v)$/i;
+const AUDIO_EXT_RE = /\.(mp3|wav|ogg|m4a|aac)$/i;
+
+function detectMediaKind(a: Pick<Arquivo, "nome_original" | "nome_storage" | "tipo_arquivo">): MediaKind {
+  const ref = `${a.nome_original || ""} ${a.nome_storage || ""}`.trim();
+  if (IMAGE_EXT_RE.test(a.nome_original) || IMAGE_EXT_RE.test(a.nome_storage)) return "image";
+  if (PDF_EXT_RE.test(a.nome_original) || PDF_EXT_RE.test(a.nome_storage)) return "pdf";
+  if (VIDEO_EXT_RE.test(a.nome_original) || VIDEO_EXT_RE.test(a.nome_storage)) return "video";
+  if (AUDIO_EXT_RE.test(a.nome_original) || AUDIO_EXT_RE.test(a.nome_storage)) return "audio";
+  if (a.tipo_arquivo === "imagem" || a.tipo_arquivo === "design") return "image";
+  if (a.tipo_arquivo === "video") return "video";
+  if (a.tipo_arquivo === "audio") return "audio";
+  if (PDF_EXT_RE.test(ref)) return "pdf";
+  return "other";
+}
+
 function BibliotecaMidiaPage() {
   const [area, setArea] = useState<"arquivos" | "academia">("arquivos");
   const [arquivos, setArquivos] = useState<Arquivo[]>([]);
@@ -101,6 +121,9 @@ function BibliotecaMidiaPage() {
   const [tipoFiltro, setTipoFiltro] = useState("todos");
   const [ctxFiltro, setCtxFiltro] = useState("todos");
   const [clientes, setClientes] = useState<{ id: string; nome: string }[]>([]);
+  const [signedUrls, setSignedUrls] = useState<Record<string, string>>({});
+  const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
+  const requestedSignedRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     void supabase.from("clientes").select("id,nome").order("nome").then(({ data }) => setClientes(data ?? []));
   }, []);
@@ -125,13 +148,48 @@ function BibliotecaMidiaPage() {
     return arquivos.filter((a) => {
       if (bucketFiltro !== "todos" && a.bucket !== bucketFiltro) return false;
       if (clienteFiltro === "__sem" ? !!a.cliente_id : clienteFiltro && a.cliente_id !== clienteFiltro) return false;
-      if (tipoFiltro !== "todos" && a.tipo_arquivo !== tipoFiltro) return false;
+      if (tipoFiltro !== "todos") {
+        const kind = detectMediaKind(a);
+        const matchesImage = tipoFiltro === "imagem" && kind === "image";
+        if (!matchesImage && a.tipo_arquivo !== tipoFiltro) return false;
+      }
       if (ctxFiltro !== "todos" && a.contexto !== ctxFiltro) return false;
       if (busca && !`${a.nome_original} ${a.titulo ?? ""}`.toLowerCase().includes(busca.toLowerCase()))
         return false;
       return true;
     });
   }, [arquivos, bucketFiltro, busca, clienteFiltro, tipoFiltro, ctxFiltro]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const candidates = filtrados.filter((a) => {
+      if (a.url_publica) return false;
+      if (requestedSignedRef.current.has(a.id)) return false;
+      const kind = detectMediaKind(a);
+      return kind === "image" || kind === "audio" || kind === "video" || kind === "pdf";
+    });
+    if (candidates.length === 0) return;
+    for (const c of candidates) requestedSignedRef.current.add(c.id);
+    void (async () => {
+      const updates: Record<string, string> = {};
+      await Promise.all(
+        candidates.map(async (a) => {
+          try {
+            const { data, error } = await supabase.storage
+              .from(a.bucket)
+              .createSignedUrl(a.nome_storage, 300);
+            if (!error && data?.signedUrl) updates[a.id] = data.signedUrl;
+          } catch {
+            // Mantém fallback de ícone se storage não autorizar
+          }
+        }),
+      );
+      if (!cancelled && Object.keys(updates).length > 0) {
+        setSignedUrls((prev) => ({ ...prev, ...updates }));
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [filtrados]);
 
   const totalBytes = arquivos.reduce((acc, a) => acc + (a.tamanho_bytes ?? 0), 0);
 
@@ -259,16 +317,38 @@ function BibliotecaMidiaPage() {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {filtrados.map((a) => {
               const Icon = iconFor(a.tipo_arquivo);
-              const isImage = a.tipo_arquivo === "imagem" || a.tipo_arquivo === "design";
+              const kind = detectMediaKind(a);
+              const previewUrl = a.url_publica || signedUrls[a.id] || null;
               return (
                 <div key={a.id} className="flex flex-col gap-3 rounded-2xl bg-card p-4 shadow-card">
                   <div className="flex aspect-video items-center justify-center overflow-hidden rounded-lg bg-secondary">
-                    {isImage && a.url_publica ? (
-                      <img src={a.url_publica} alt="" className="h-full w-full object-cover" loading="lazy" />
-                    ) : a.tipo_arquivo === "audio" && a.url_publica ? (
-                      <audio controls src={a.url_publica} className="w-full px-3" />
-                    ) : a.tipo_arquivo === "video" && a.url_publica ? (
-                      <video controls src={a.url_publica} className="h-full w-full object-cover" />
+                    {kind === "image" && previewUrl && !brokenImages[a.id] ? (
+                      <img
+                        src={previewUrl}
+                        alt={a.titulo || a.nome_original}
+                        className="h-full w-full object-cover"
+                        loading="lazy"
+                        onError={() => setBrokenImages((prev) => ({ ...prev, [a.id]: true }))}
+                      />
+                    ) : kind === "audio" && previewUrl ? (
+                      <audio controls src={previewUrl} className="w-full px-3" />
+                    ) : kind === "video" && previewUrl ? (
+                      <video controls src={previewUrl} className="h-full w-full object-cover" />
+                    ) : kind === "pdf" ? (
+                      <div className="flex flex-col items-center gap-2 p-4 text-center">
+                        <FileText className="h-9 w-9 text-muted-foreground" strokeWidth={1.6} />
+                        <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Documento PDF</span>
+                        {previewUrl && (
+                          <a
+                            href={previewUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:bg-accent"
+                          >
+                            <ExternalLink className="h-3 w-3" /> Abrir PDF
+                          </a>
+                        )}
+                      </div>
                     ) : (
                       <Icon className="h-10 w-10 text-muted-foreground" strokeWidth={1.6} />
                     )}

@@ -80,7 +80,7 @@ function FeedPreview({items,names,mode,setMode}:{items:Conteudo[];names:Map<stri
   const shown = sorted.slice(0,24);
   const paths = useMemo(()=>shown.map(c=>({id:c.id,path:[...(c.midias??[])].filter(m=>m.tipo==="imagem").sort((a,b)=>a.ordem-b.ordem)[0]?.storage_path??null})),[shown]);
   const urls = useQuery({queryKey:["irys-feed-preview",paths.map(x=>`${x.id}:${x.path}`).join("|")],queryFn:async()=>{
-    const pairs=await Promise.all(paths.map(async x=>[x.id,x.path?await signedUrl("midias-conteudo",x.path):null] as const));
+    const pairs=await Promise.all(paths.map(async x=>[x.id,x.path?(await signedUrl("midias-conteudo",x.path))??null:null] as const));
     return new Map<string,string|null>(pairs);
   },enabled:paths.length>0,staleTime:45*60*1000});
   return <div className="min-w-0 space-y-3">

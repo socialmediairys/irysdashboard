@@ -18,14 +18,13 @@ type Setting = {
   icon: LucideIcon;
   to?: "/admin/equipe" | "/admin/cadastros" | "/admin/juridico" | "/admin/portal-conteudos" | "/admin/agenda";
 };
-const GROUPS: { title: string; detail: string; items: Setting[] }[] = [
+const ACTIVE_GROUPS: { title: string; detail: string; items: Setting[] }[] = [
   {
     title: "Equipe e acessos",
     detail: "Pessoas e permissões da operação.",
     items: [
       { label: "Equipe", description: "Membros e papéis cadastrados", icon: Users, to: "/admin/equipe" },
       { label: "Cadastros pendentes", description: "Solicitações de acesso e aprovação", icon: UserCheck, to: "/admin/cadastros" },
-      { label: "Segurança e acessos", description: "Políticas por organização e registros de acesso", icon: LockKeyhole },
     ],
   },
   {
@@ -35,28 +34,20 @@ const GROUPS: { title: string; detail: string; items: Setting[] }[] = [
       { label: "Modelos de contratos", description: "Documentos da prestação de serviços", icon: Scale, to: "/admin/juridico" },
       { label: "Conteúdos do portal", description: "Materiais de orientação para clientes", icon: FileText, to: "/admin/portal-conteudos" },
       { label: "Agenda", description: "Compromissos e Google Calendar", icon: CalendarDays, to: "/admin/agenda" },
-      { label: "Fluxos de aprovação", description: "Prazos, responsáveis e padrões de revisão", icon: Workflow },
     ],
   },
-  {
-    title: "Sua organização",
-    detail: "Identidade e preferências, sem substituir o design do Irys.",
-    items: [
-      { label: "Dados da organização", description: "Nome comercial, documentos e dados de contato", icon: Settings2 },
-      { label: "Identidade da marca", description: "Marca da agência no portal, preservando o design do Irys", icon: Palette },
-      { label: "Preferências e notificações", description: "Alertas, e-mails e lembretes", icon: SlidersHorizontal },
-      { label: "Domínio personalizado", description: "Endereço do portal e marca da agência", icon: Globe2 },
-    ],
-  },
-  {
-    title: "Assinatura e dados",
-    detail: "Recursos previstos para a comercialização do Irys SM.",
-    items: [
-      { label: "Planos e pagamentos", description: "Checkout, cobranças e gestão da assinatura", icon: CreditCard },
-      { label: "Privacidade e dados", description: "Exportação, retenção e controles da organização", icon: ShieldCheck },
-      { label: "Identificação da organização", description: "Código interno, membros e isolamento de dados", icon: Fingerprint },
-    ],
-  },
+];
+
+const ROADMAP_ITEMS: Setting[] = [
+  { label: "Segurança e acessos", description: "Políticas por organização e registros de acesso", icon: LockKeyhole },
+  { label: "Fluxos de aprovação", description: "Prazos, responsáveis e padrões de revisão", icon: Workflow },
+  { label: "Dados da organização", description: "Nome comercial, documentos e dados de contato", icon: Settings2 },
+  { label: "Identidade da marca", description: "Marca da agência no portal, preservando o design do Irys", icon: Palette },
+  { label: "Preferências e notificações", description: "Alertas, e-mails e lembretes", icon: SlidersHorizontal },
+  { label: "Domínio personalizado", description: "Endereço do portal e marca da agência", icon: Globe2 },
+  { label: "Planos e pagamentos", description: "Checkout, cobranças e gestão da assinatura", icon: CreditCard },
+  { label: "Privacidade e dados", description: "Exportação, retenção e controles da organização", icon: ShieldCheck },
+  { label: "Identificação da organização", description: "Código interno, membros e isolamento de dados", icon: Fingerprint },
 ];
 
 function SettingTile({ item }: { item: Setting }) {
@@ -91,10 +82,7 @@ function ConfigRoute() {
     <div className="space-y-8">
       <PageHeader title="Configurações" description="Administre sua operação e prepare sua organização para crescer." className="mb-0" />
       <Painel360 section="config" />
-      <div className="rounded-xl border border-border bg-secondary/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
-        Os recursos com o selo <strong className="text-foreground">Planejado</strong> fazem parte da evolução do Irys SM e ainda não estão disponíveis. Links ativos levam aos módulos atuais.
-      </div>
-      {GROUPS.map((group) => (
+      {ACTIVE_GROUPS.map((group) => (
         <section key={group.title} aria-label={group.title} className="space-y-3">
           <div>
             <h2 className="text-base font-semibold text-foreground">{group.title}</h2>
@@ -105,6 +93,17 @@ function ConfigRoute() {
           </div>
         </section>
       ))}
+      <section aria-label="Roteiro de evolução" className="space-y-3 border-t border-border pt-6">
+        <div>
+          <h2 className="text-base font-semibold text-foreground">Roteiro de evolução (Planejado)</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Recursos previstos para próximas fases do Irys SM. Ainda não estão disponíveis nem habilitam cobrança SaaS.
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {ROADMAP_ITEMS.map((item) => <SettingTile key={item.label} item={item} />)}
+        </div>
+      </section>
     </div>
   );
 }

@@ -150,6 +150,8 @@ export type InstagramPostMetrics = {
   id: string;
   caption: string | null;
   mediaType: string | null;
+  mediaUrl: string | null;
+  thumbnailUrl: string | null;
   permalink: string | null;
   timestamp: string | null;
   likes: number | null;
@@ -173,6 +175,13 @@ export type InstagramAccountInsights = {
 };
 
 type FetchResult<T> = { data: T | null; error: string | null };
+
+function formatMetaInsightsError(raw: string): string {
+  if (/\(#10\)|does not have permission|permission/i.test(raw)) {
+    return "A conta conectada não possui permissão na Meta para ler alcance e salvamentos dos posts (erro #10). Curtidas, comentários e publicações continuam visíveis; revise as permissões de insights no App da Meta para liberar alcance e salvamentos.";
+  }
+  return raw;
+}
 
 async function fetchJson<T>(url: string): Promise<FetchResult<T>> {
   try {
@@ -268,41 +277,61 @@ export const getInstagramAccountInsights = createServerFn({ method: "GET" })
     let avgEngagementRate: number | null = null;
     let postsInsightsError: string | null = null;
     try {
-      const mediaUrl = new URL(`https://graph.facebook.com/${GRAPH_VERSION}/${igId}/media`);
-      mediaUrl.searchParams.set(
-        "fields",
-        "id,caption,media_type,permalink,timestamp,like_count,comments_count",
+      type RawMediaItem = {
+        id: string;
+        caption?: string;
+        media_type?: string;
+        media_url?: string;
+        thumbnail_url?: string;
+        permalink?: string;
+        timestamp?: string;
+        like_count?: number;
+        comments_count?: number;
+      };
+      const fetchMedia = async (fields: string) => {
+        const url = new URL(`https://graph.facebook.com/${GRAPH_VERSION}/${igId}/media`);
+        url.searchParams.set("fields", fields);
+        url.searchParams.set("limit", "12");
+        url.searchParams.set("access_token", token);
+        return fetchJson<{ data?: RawMediaItem[] }>(url.toString());
+      };
+
+      let mediaRes = await fetchMedia(
+        "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count",
       );
-      mediaUrl.searchParams.set("limit", "12");
-      mediaUrl.searchParams.set("access_token", token);
-      const mediaRes = await fetchJson<{
-        data?: Array<{
-          id: string;
-          caption?: string;
-          media_type?: string;
-          permalink?: string;
-          timestamp?: string;
-          like_count?: number;
-          comments_count?: number;
-        }>;
-      }>(mediaUrl.toString());
-      if (mediaRes.error) postsInsightsError = mediaRes.error;
+      if (mediaRes.error || !mediaRes.data?.data) {
+        const fallbackRes = await fetchMedia(
+          "id,caption,media_type,permalink,timestamp,like_count,comments_count",
+        );
+        if (!fallbackRes.error && fallbackRes.data?.data) {
+          mediaRes = fallbackRes;
+        }
+      }
+      if (mediaRes.error) postsInsightsError = formatMetaInsightsError(mediaRes.error);
       const items = mediaRes.data?.data ?? [];
 
       const enriched = await Promise.all(
         items.map(async (m) => {
-          const insightsUrl = new URL(`https://graph.facebook.com/${GRAPH_VERSION}/${m.id}/insights`);
-          insightsUrl.searchParams.set("metric", "reach,saved");
-          insightsUrl.searchParams.set("access_token", token);
-          const insRes = await fetchJson<{
-            data?: Array<{ name: string; values?: Array<{ value?: number }> }>;
-          }>(insightsUrl.toString());
           let reach: number | null = null;
           let saved: number | null = null;
-          for (const row of insRes.data?.data ?? []) {
-            const v = typeof row.values?.[0]?.value === "number" ? row.values[0].value : null;
-            if (row.name === "reach") reach = v;
-            if (row.name === "saved") saved = v;
+          let insightsError: string | null = null;
+          try {
+            const insightsUrl = new URL(`https://graph.facebook.com/${GRAPH_VERSION}/${m.id}/insights`);
+            insightsUrl.searchParams.set("metric", "reach,saved");
+            insightsUrl.searchParams.set("access_token", token);
+            const insRes = await fetchJson<{
+              data?: Array<{ name: string; values?: Array<{ value?: number }> }>;
+            }>(insightsUrl.toString());
+            insightsError = insRes.error;
+            if (!insRes.error) {
+              for (const row of insRes.data?.data ?? []) {
+                const v = typeof row.values?.[0]?.value === "number" ? row.values[0].value : null;
+                if (row.name === "reach") reach = v;
+                if (row.name === "saved") saved = v;
+              }
+            }
+          } catch (e) {
+            insightsError = e instanceof Error ? e.message : "Falha ao consultar insights do post.";
           }
           const likes = typeof m.like_count === "number" ? m.like_count : null;
           const comments = typeof m.comments_count === "number" ? m.comments_count : null;
@@ -314,6 +343,8 @@ export const getInstagramAccountInsights = createServerFn({ method: "GET" })
             id: m.id,
             caption: m.caption ?? null,
             mediaType: m.media_type ?? null,
+            mediaUrl: m.media_url ?? null,
+            thumbnailUrl: m.thumbnail_url ?? null,
             permalink: m.permalink ?? null,
             timestamp: m.timestamp ?? null,
             likes,
@@ -321,19 +352,16 @@ export const getInstagramAccountInsights = createServerFn({ method: "GET" })
             reach,
             saved,
             engagementRate,
-            insightsError: insRes.error,
+            insightsError,
           };
         }),
       );
       posts.push(...enriched.map(({ insightsError: _ignored, ...p }) => p satisfies InstagramPostMetrics));
 
-      const insightErrors = enriched.map((p) => p.insightsError);
-      if (
-        insightErrors.length > 0 &&
-        insightErrors.every((e) => e !== null) &&
-        new Set(insightErrors).size === 1
-      ) {
-        postsInsightsError = insightErrors[0] ?? postsInsightsError;
+      const insightErrors = enriched.map((p) => p.insightsError).filter((e): e is string => e !== null);
+      if (insightErrors.length > 0 && !postsInsightsError) {
+        const permErr = insightErrors.find((e) => /\(#10\)|permission/i.test(e));
+        postsInsightsError = formatMetaInsightsError(permErr ?? insightErrors[0] ?? "");
       }
 
       const rates = enriched.map((p) => p.engagementRate).filter((r): r is number => typeof r === "number");
@@ -343,7 +371,9 @@ export const getInstagramAccountInsights = createServerFn({ method: "GET" })
     } catch (e) {
       console.warn("media insights failed", e);
       if (!postsInsightsError) {
-        postsInsightsError = e instanceof Error ? e.message : "Falha ao carregar insights dos posts.";
+        postsInsightsError = formatMetaInsightsError(
+          e instanceof Error ? e.message : "Falha ao carregar insights dos posts.",
+        );
       }
     }
 

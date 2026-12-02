@@ -24,6 +24,14 @@ const isPending = (status:string) => ["pendente","atrasado","em_aberto","aberto"
 const phoneValid = (raw:string|null) => {const n=(raw??"").replace(/\D/g,"");return /^(55)?\d{10,11}$/.test(n);};
 const stages = [{value:-3,label:"3 dias antes",prop:"send_before"},{value:0,label:"No vencimento",prop:"send_due"},{value:5,label:"5 dias depois",prop:"send_after"}] as const;
 
+function isMissingBillingTablesError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const e = err as { code?: string; message?: string; details?: string };
+  if (e.code === "42P01" || e.code === "PGRST205") return true;
+  const msg = `${e.message ?? ""} ${e.details ?? ""}`;
+  return /relation .*billing_reminder_|could not find the table .*billing_reminder_|billing_reminder_(settings|contacts|attempts).*does not exist/i.test(msg);
+}
+
 export function BillingAutomation() {
   const { admin } = useStaffAccess();
   const listTemplates = useServerFn(listWhatsappTemplates);
@@ -39,9 +47,12 @@ export function BillingAutomation() {
   const [consentNote,setConsentNote]=useState<Record<string,string>>({});
   const [showAll,setShowAll]=useState(false);
   const [info,setInfo]=useState("");
+  const [missingTables,setMissingTables]=useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
+    setMissingTables(false);
+    setInfo("");
     try {
       const u=await supabase.auth.getUser();
       if (!u.data.user) throw new Error("Sessão expirada.");
@@ -61,7 +72,14 @@ export function BillingAutomation() {
       setConsents((co.data??[]) as Consent[]);
       setEntries((e.data??[]) as Entry[]);
       setAttempts((a.data??[]) as Attempt[]);
-    } catch(err) {setInfo(err instanceof Error?err.message:"Não foi possível carregar as cobranças.");}
+    } catch(err) {
+      if (isMissingBillingTablesError(err)) {
+        setMissingTables(true);
+        setSettings(null);
+      } else {
+        setInfo(err instanceof Error?err.message:"Não foi possível carregar as cobranças.");
+      }
+    }
     finally{setLoading(false);}
   }, []);
   useEffect(()=>{void refresh();},[refresh]);
@@ -114,6 +132,42 @@ export function BillingAutomation() {
     finally{setBusy(false);}
   }
   if(loading) return <div className="rounded-xl border border-border bg-card p-8 text-sm text-muted-foreground">Carregando central de cobranças…</div>;
+  if(missingTables) {
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-xs uppercase tracking-widest text-muted-foreground">Financeiro · WhatsApp Business</p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">Cobranças automáticas</h1>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link to="/admin/financeiro" className="rounded-lg border border-border px-3 py-2 text-sm hover:bg-accent">Voltar ao Financeiro</Link>
+            <button onClick={()=>void refresh()} className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm hover:bg-accent"><RefreshCw size={14}/>Verificar novamente</button>
+          </div>
+        </div>
+        {admin ? (
+          <div className="rounded-xl border border-border bg-card p-5 space-y-3 text-sm">
+            <div className="flex items-center gap-2 font-semibold text-foreground">
+              <AlertTriangle size={16} className="shrink-0 text-amber-600" />
+              <span>Módulo de cobranças ainda não instalado no banco de dados (erro 42P01)</span>
+            </div>
+            <p className="text-muted-foreground">
+              As tabelas <code>billing_reminder_settings</code>, <code>billing_reminder_contacts</code> e <code>billing_reminder_attempts</code> não existem neste ambiente. Por segurança, o aplicativo não cria tabelas automaticamente pelo navegador.
+            </p>
+            <ol className="list-decimal space-y-1.5 pl-5 text-xs text-muted-foreground">
+              <li>Revise e aplique manualmente a migração <code>supabase/migrations/20261201010000_billing_reminders.sql</code> no ambiente desejado.</li>
+              <li>Confirme que RLS e permissões foram criados seguindo o checklist em <code>docs/IRYS_HOMOLOGACAO_ESTABILIZACAO.md</code>.</li>
+              <li>Lembre-se: nenhum WhatsApp é enviado sem <code>BILLING_DISPATCH_ENABLED=true</code>, Cron configurado, cliente autorizado e lançamento com status <code>pendente</code>.</li>
+            </ol>
+          </div>
+        ) : (
+          <div className="rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground">
+            A Central de Cobranças automáticas ainda não foi habilitada neste ambiente. Solicite a um administrador a instalação do módulo.
+          </div>
+        )}
+      </div>
+    );
+  }
   if(!settings) return <div className="rounded-xl border border-border p-5 text-sm text-destructive">{info||"Não foi possível abrir a central."}<button className="ml-3 underline" onClick={()=>void refresh()}>Tentar novamente</button></div>;
   const approvedClients=consents.filter(c=>c.authorized&&!c.paused).length;
   return <div className="space-y-6">

@@ -52,7 +52,7 @@ function EstrategiaRoute() {
         <div className="overflow-x-auto rounded-lg border border-border bg-card">
           <table className="w-full min-w-[760px] text-[13px]">
             <thead><tr className="border-b border-border text-left text-muted-foreground">
-              {["Cliente", "Progresso", "Etapa atual", "Status", "Última atualização", "Pendência principal"].map((h) => <th key={h} className="px-4 py-2.5 font-medium">{h}</th>)}
+              {["Cliente", "Progresso", "Etapa atual", "Status", "Última atualização", "Pendência principal", "Ação"].map((h) => <th key={h} className="px-4 py-2.5 font-medium">{h}</th>)}
             </tr></thead>
             <tbody className="divide-y divide-border">
               {(data ?? []).map((r) => {
@@ -63,11 +63,23 @@ function EstrategiaRoute() {
                     <td className="px-4 py-3">
                       <Link to="/admin/clientes/$clienteId" params={{ clienteId: r.id }} search={{ tab: "estrategia" }} className="font-medium text-foreground hover:underline">{r.nome}</Link>
                     </td>
-                    <td className="px-4 py-3"><div className="flex items-center gap-2"><Progress value={p.pct} className="h-1.5 w-20" /><span className="text-muted-foreground">{p.pct}%</span></div></td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        <Progress value={p.pct} className="h-1.5 w-20" />
+                        <span className="text-muted-foreground">
+                          {p.pct}%{p.pct === 0 && st === "em_andamento" ? " · etapa iniciada" : ""}
+                        </span>
+                      </div>
+                    </td>
                     <td className="px-4 py-3 text-foreground">{p.atual ? `${p.atual.n}. ${p.atual.titulo}` : "Concluída"}</td>
                     <td className="px-4 py-3"><EtapaBadge status={st} /></td>
                     <td className="px-4 py-3 text-muted-foreground">{p.last ? new Date(p.last).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }) : "—"}</td>
                     <td className="px-4 py-3 text-muted-foreground">{r.pendencia ?? "—"}</td>
+                    <td className="px-4 py-3">
+                      <Link to="/admin/clientes/$clienteId" params={{ clienteId: r.id }} search={{ tab: "estrategia" }} className="text-xs font-medium text-foreground underline-offset-4 hover:underline whitespace-nowrap">
+                        Abrir estratégia →
+                      </Link>
+                    </td>
                   </tr>
                 );
               })}

@@ -2012,7 +2012,11 @@ function SocialPage() {
     posts: Array<{
       id: string;
       caption: string | null;
+      mediaType?: string | null;
+      mediaUrl?: string | null;
+      thumbnailUrl?: string | null;
       permalink: string | null;
+      timestamp?: string | null;
       likes: number | null;
       comments: number | null;
       reach: number | null;
@@ -2063,15 +2067,24 @@ function SocialPage() {
   const [network, setNetwork] = useState<"instagram" | "tiktok" | "youtube" | "facebook">("instagram");
   const networkLabel = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", facebook: "Facebook" }[network];
 
-  const totalLikes = insights?.posts.reduce((a, p) => a + (p.likes ?? 0), 0) ?? null;
-  const totalComments = insights?.posts.reduce((a, p) => a + (p.comments ?? 0), 0) ?? null;
-  const totalReach = insights?.posts.reduce((a, p) => a + (p.reach ?? 0), 0) ?? null;
-  const totalSaved = insights?.posts.reduce((a, p) => a + (p.saved ?? 0), 0) ?? null;
+  const sumMetric = (getter: (p: NonNullable<typeof insights>["posts"][number]) => number | null) => {
+    if (!insights) return null;
+    const vals = insights.posts.map(getter).filter((v): v is number => typeof v === "number");
+    return vals.length > 0 ? vals.reduce((a, b) => a + b, 0) : null;
+  };
+  const totalLikes = sumMetric((p) => p.likes);
+  const totalComments = sumMetric((p) => p.comments);
+  const totalReach = sumMetric((p) => p.reach);
+  const totalSaved = sumMetric((p) => p.saved);
 
+  const hasAnyReach = !!insights?.posts.some((p) => typeof p.reach === "number");
   const topPosts = insights
     ? [...insights.posts]
-        .filter((p) => typeof p.reach === "number")
-        .sort((a, b) => (b.reach ?? 0) - (a.reach ?? 0))
+        .sort((a, b) =>
+          hasAnyReach
+            ? (b.reach ?? -1) - (a.reach ?? -1)
+            : ((b.likes ?? 0) + (b.comments ?? 0)) - ((a.likes ?? 0) + (a.comments ?? 0)),
+        )
         .slice(0, 4)
     : [];
 
@@ -2172,21 +2185,45 @@ function SocialPage() {
               <div className="text-sm py-6 text-center" style={{ color: "var(--muted-foreground)" }}>Integração em breve</div>
             ) : igLoading ? (
               <div className="text-sm py-6 text-center" style={{ color: "var(--muted-foreground)" }}>Carregando...</div>
-            ) : insights?.postsInsightsError ? (
-              <div className="text-sm py-6 text-center text-destructive">{insights.postsInsightsError}</div>
             ) : topPosts.length === 0 ? (
-              <div className="text-sm py-6 text-center" style={{ color: "var(--muted-foreground)" }}>Sem posts disponíveis no período.</div>
+              <div className="space-y-3">
+                {insights?.postsInsightsError && (
+                  <div className="rounded-lg border border-border bg-secondary/60 px-3 py-2.5 text-xs text-muted-foreground">
+                    {insights.postsInsightsError}
+                  </div>
+                )}
+                <div className="text-sm py-6 text-center" style={{ color: "var(--muted-foreground)" }}>Sem posts disponíveis no período.</div>
+              </div>
             ) : (
               <div className="space-y-3">
+                {insights?.postsInsightsError && (
+                  <div className="rounded-lg border border-border bg-secondary/60 px-3 py-2.5 text-xs text-muted-foreground">
+                    {insights.postsInsightsError}
+                  </div>
+                )}
                 {topPosts.map((p) => {
                   const title = (p.caption ?? "").trim().split("\n")[0].slice(0, 60) || "Publicação sem legenda";
+                  const thumb = p.thumbnailUrl || (p.mediaType !== "VIDEO" ? p.mediaUrl : null) || null;
+                  const badgeLabel =
+                    typeof p.reach === "number"
+                      ? `${fmtNum(p.reach)} alcance`
+                      : `${fmtNum(p.likes)} curtidas · ${fmtNum(p.comments)} coment.`;
                   const content = (
-                    <div className="flex items-center justify-between p-3 rounded-[10px]" style={{ background: "var(--secondary)" }}>
+                    <div className="flex items-center justify-between gap-3 p-3 rounded-[10px]" style={{ background: "var(--secondary)" }}>
                       <div className="flex items-center gap-3 min-w-0">
-                        <Dot color="gold" />
-                        <span className="font-semibold truncate">{title}</span>
+                        {thumb ? (
+                          <img src={thumb} alt="" className="h-10 w-10 shrink-0 rounded-md object-cover bg-card" loading="lazy" />
+                        ) : (
+                          <Dot color="gold" />
+                        )}
+                        <div className="min-w-0">
+                          <span className="block font-semibold truncate">{title}</span>
+                          {typeof p.reach !== "number" && (
+                            <span className="block text-[11px] text-muted-foreground">Alcance indisponível via Meta</span>
+                          )}
+                        </div>
                       </div>
-                      <TagBadge label={`${fmtNum(p.reach)} alcance`} variant="pendente" />
+                      <TagBadge label={badgeLabel} variant="pendente" />
                     </div>
                   );
                   return p.permalink ? (
