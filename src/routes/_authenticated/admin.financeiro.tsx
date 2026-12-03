@@ -13,6 +13,7 @@ import { DataTable, Thead, Tbody, Tr, Th, Td } from "@/components/ui/data-table"
 import { CreditCard, TrendingUp, TrendingDown, Trash2, Repeat } from "lucide-react";
 import { FinanceiroCharts } from "@/components/charts/FinanceiroCharts";
 import { FinanceiroResumo, type Periodo } from "@/components/finance/FinanceiroResumo";
+import { MensalidadesCompetencia } from "@/components/finance/MensalidadesCompetencia";
 
 export const Route = createFileRoute("/_authenticated/admin/financeiro")({
   head: () => ({ meta: [{ title: "Financeiro — Irys OS" }] }),
@@ -49,7 +50,7 @@ type ContaFixa = {
 };
 
 type Filtro = "todas" | "fixas" | "variaveis";
-type Aba = "entradas" | "saidas" | "contas_fixas";
+type Aba = "entradas" | "saidas" | "contas_fixas" | "mensalidades";
 
 function lastDayOfMonth(y: number, m0: number) {
   return new Date(y, m0 + 1, 0).getDate();
@@ -261,6 +262,7 @@ function FinanceiroPage() {
               ["entradas", "Entradas"],
               ["saidas", "Saídas"],
               ["contas_fixas", "Contas fixas"],
+              ["mensalidades", "Mensalidades"],
             ] as const).map(([a, label]) => (
               <button
                 key={a}
@@ -275,7 +277,7 @@ function FinanceiroPage() {
               </button>
             ))}
           </div>
-          {aba !== "contas_fixas" && (
+          {aba !== "contas_fixas" && aba !== "mensalidades" && (
             <div className="flex gap-2">
               {([
                 ["todas", "Todas"],
@@ -298,7 +300,7 @@ function FinanceiroPage() {
           )}
         </div>
 
-        {aba !== "contas_fixas" && (
+        {aba !== "contas_fixas" && aba !== "mensalidades" && (
           <div className="rounded-2xl bg-card p-5 shadow-card">
             <form onSubmit={criar} className="grid grid-cols-1 gap-3 md:grid-cols-4">
               <div className="md:col-span-2">
@@ -388,7 +390,9 @@ function FinanceiroPage() {
           </div>
         )}
 
-        {aba === "contas_fixas" ? (
+        {aba === "mensalidades" ? (
+          <MensalidadesCompetencia onUpdated={() => void carregar()} />
+        ) : aba === "contas_fixas" ? (
           contasFixas.length === 0 ? (
             <EmptyState
               icon={<Repeat size={24} strokeWidth={1.6} />}

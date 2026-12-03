@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { listWhatsappTemplates } from "@/lib/whatsapp.functions";
 import { useStaffAccess } from "@/lib/use-staff-roles";
 import { toast } from "sonner";
+import { formatCompetenciaLabel, resolveBillingDueDate } from "@/lib/mensalidades-competencia";
 
 // Tabelas novas não estão nos tipos gerados; a migração acompanha este arquivo.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -13,7 +14,7 @@ const db = (table: string) => (supabase as any).from(table);
 type Settings = { org_id: string; enabled: boolean; template_name: string | null; template_language: string; send_before: boolean; send_due: boolean; send_after: boolean };
 type Customer = { id: string; nome: string; telefone: string | null; status_contrato: string };
 type Consent = { cliente_id: string; authorized: boolean; consent_evidence: string | null; paused: boolean };
-type Entry = { id: string; cliente_id: string | null; descricao: string; data_ref: string; valor: number; status_pagamento: string };
+type Entry = { id: string; cliente_id: string | null; descricao: string; data_ref: string; competencia?: string | null; data_vencimento?: string | null; valor: number; status_pagamento: string };
 type Attempt = { id:string;cliente_id:string;entry_id:string;stage:number;status:string;created_at:string;error_message:string|null };
 type Template = { name:string;language:string;status:string;category:string;variables:number;bodyPreview:string|null };
 const DEFAULT: Omit<Settings,"org_id"> = { enabled:false,template_name:null,template_language:"pt_BR",send_before:true,send_due:true,send_after:true };
@@ -63,7 +64,7 @@ export function BillingAutomation() {
         db("billing_reminder_settings").select("org_id,enabled,template_name,template_language,send_before,send_due,send_after").eq("org_id",org).maybeSingle(),
         supabase.from("clientes").select("id,nome,telefone,status_contrato").eq("org_id",org).order("nome"),
         db("billing_reminder_contacts").select("cliente_id,authorized,consent_evidence,paused").eq("org_id",org),
-        supabase.from("entradas_financeiras").select("id,cliente_id,descricao,data_ref,valor,status_pagamento").eq("org_id",org).order("data_ref",{ascending:false}).limit(300),
+        supabase.from("entradas_financeiras").select("id,cliente_id,descricao,data_ref,competencia,data_vencimento,valor,status_pagamento").eq("org_id",org).order("data_ref",{ascending:false}).limit(300),
         db("billing_reminder_attempts").select("id,cliente_id,entry_id,stage,status,created_at,error_message").eq("org_id",org).order("created_at",{ascending:false}).limit(30),
       ]);
       for (const r of [s,c,co,e,a]) if(r.error) throw r.error;
@@ -93,7 +94,8 @@ export function BillingAutomation() {
       if(!entry.cliente_id || !isPending(entry.status_pagamento) || Number(entry.valor)<=0)continue;
       const customer=customerMap.get(entry.cliente_id),consent=consentMap.get(entry.cliente_id);
       if(!customer || customer.status_contrato!=="ativo" || !phoneValid(customer.telefone) || !consent?.authorized || consent.paused)continue;
-      for(const st of stages){if(settings?.[st.prop] && offsetDay(entry.data_ref,st.value)===date)result.push({entry,customer,stage:st.value});}
+      const dueDate = resolveBillingDueDate(entry);
+      for(const st of stages){if(settings?.[st.prop] && offsetDay(dueDate,st.value)===date)result.push({entry,customer,stage:st.value});}
     }
     return result;
   },[entries,customerMap,consentMap,settings]);
@@ -204,9 +206,9 @@ export function BillingAutomation() {
           <input aria-label={`Evidência de autorização de ${c.nome}`} disabled={!admin||busy} value={consentNote[c.id]??consent?.consent_evidence??""} onChange={e=>setConsentNote(prev=>({...prev,[c.id]:e.target.value}))} placeholder="Ex.: aceite por WhatsApp em 01/12/2026" className="h-10 min-w-0 rounded-md border border-border bg-background px-3 text-xs"/>
           <div className="flex flex-wrap gap-2">{!consent?.authorized?<button disabled={!admin||busy||!phoneValid(c.telefone)} onClick={()=>void saveConsent(c,"approve")} className="rounded-md bg-primary px-3 py-2 text-xs text-primary-foreground">Autorizar</button>:<><button disabled={!admin||busy} onClick={()=>void saveConsent(c,consent.paused?"resume":"pause")} className="rounded-md border border-border px-3 py-2 text-xs">{consent.paused?"Retomar":"Pausar"}</button><button disabled={!admin||busy} onClick={()=>void saveConsent(c,"revoke")} className="rounded-md border border-border px-3 py-2 text-xs">Revogar</button></>}</div></div>;})}</div>
     </section>
-    <section className="rounded-xl border border-border bg-card p-4 sm:p-5"><div className="mb-3 flex items-center gap-2"><CalendarClock size={17}/><h2 className="text-base font-semibold">Prévia dos envios de hoje</h2></div>{preview.length===0?<p className="text-sm text-muted-foreground">Nenhuma cobrança elegível hoje. Isso não é um erro: pode ser que todas estejam pagas, sem autorização ou fora das datas configuradas.</p>:<div className="space-y-2">{preview.map(({entry,customer,stage})=><div key={entry.id} className="flex flex-wrap justify-between gap-2 rounded-lg bg-secondary/40 p-3 text-sm"><span>{customer.nome} · {entry.descricao} · {stage===-3?"antes":stage===0?"vencimento":"atraso"}</span><strong>{brl(Number(entry.valor))}</strong></div>)}</div>}</section>
+    <section className="rounded-xl border border-border bg-card p-4 sm:p-5"><div className="mb-3 flex items-center gap-2"><CalendarClock size={17}/><h2 className="text-base font-semibold">Prévia dos envios de hoje</h2></div>{preview.length===0?<p className="text-sm text-muted-foreground">Nenhuma cobrança elegível hoje. Isso não é um erro: pode ser que todas estejam pagas, sem autorização ou fora das datas configuradas.</p>:<div className="space-y-2">{preview.map(({entry,customer,stage})=><div key={entry.id} className="flex flex-wrap justify-between gap-2 rounded-lg bg-secondary/40 p-3 text-sm"><span>{customer.nome} · {entry.descricao}{entry.competencia ? ` (${formatCompetenciaLabel(entry.competencia)})` : ""} · {stage===-3?"antes":stage===0?"vencimento":"atraso"}</span><strong>{brl(Number(entry.valor))}</strong></div>)}</div>}</section>
     <section className="rounded-xl border border-border bg-card p-4 sm:p-5"><div className="mb-3 flex items-center gap-2"><ClipboardCheck size={17}/><h2 className="text-base font-semibold">Histórico automático</h2></div>{attempts.length===0?<p className="text-sm text-muted-foreground">Nenhuma tentativa de cobrança automática registrada.</p>:<div className="space-y-2">{attempts.slice(0,showAll?30:8).map(a=><div key={a.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-2 text-xs"><span>{customerMap.get(a.cliente_id)?.nome??"Cliente"} · {a.stage===-3?"Pré-vencimento":a.stage===0?"Vencimento":"Após vencimento"}</span><span className="text-muted-foreground">{new Date(a.created_at).toLocaleString("pt-BR")}</span><span>{a.status==="sent"?<><CheckCircle2 size={12} className="mr-1 inline"/>Aceito pela Meta</>:<><AlertTriangle size={12} className="mr-1 inline"/>{a.status}</>}</span></div>)}</div>}{attempts.length>8&&<button className="mt-3 text-xs underline" onClick={()=>setShowAll(x=>!x)}>{showAll?"Mostrar menos":"Ver mais"}</button>}</section>
     {info&&<p className="text-sm text-destructive">{info}</p>}
-    <p className="text-xs text-muted-foreground"><Wallet size={13} className="mr-1 inline"/>O campo de vencimento utilizado é <code>entradas_financeiras.data_ref</code>. A cobrança não ocorre se o lançamento estiver marcado como pago. A confirmação de pagamento continua dependendo de atualização financeira ou integração de pagamentos.</p>
+    <p className="text-xs text-muted-foreground"><Wallet size={13} className="mr-1 inline"/>O vencimento utilizado na prévia prioriza <code>entradas_financeiras.data_vencimento</code> (com fallback para <code>data_ref</code>). A cobrança não ocorre se o lançamento estiver marcado como pago e os envios globais permanecem desligados.</p>
   </div>;
 }

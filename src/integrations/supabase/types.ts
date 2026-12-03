@@ -1577,13 +1577,17 @@ export type Database = {
         Row: {
           categoria: string | null
           cliente_id: string | null
+          competencia: string | null
           conta_fixa_id: string | null
           created_at: string
+          data_pagamento: string | null
           data_ref: string
+          data_vencimento: string | null
           descricao: string
           fixed_template_id: string | null
           id: string
           is_fixed: boolean
+          mensalidade_recorrente_id: string | null
           org_id: string
           recurrence_day: number | null
           status_pagamento: string
@@ -1594,13 +1598,17 @@ export type Database = {
         Insert: {
           categoria?: string | null
           cliente_id?: string | null
+          competencia?: string | null
           conta_fixa_id?: string | null
           created_at?: string
+          data_pagamento?: string | null
           data_ref?: string
+          data_vencimento?: string | null
           descricao: string
           fixed_template_id?: string | null
           id?: string
           is_fixed?: boolean
+          mensalidade_recorrente_id?: string | null
           org_id?: string
           recurrence_day?: number | null
           status_pagamento?: string
@@ -1610,13 +1618,17 @@ export type Database = {
         Update: {
           categoria?: string | null
           cliente_id?: string | null
+          competencia?: string | null
           conta_fixa_id?: string | null
           created_at?: string
+          data_pagamento?: string | null
           data_ref?: string
+          data_vencimento?: string | null
           descricao?: string
           fixed_template_id?: string | null
           id?: string
           is_fixed?: boolean
+          mensalidade_recorrente_id?: string | null
           org_id?: string
           recurrence_day?: number | null
           status_pagamento?: string
@@ -1643,6 +1655,13 @@ export type Database = {
             columns: ["fixed_template_id"]
             isOneToOne: false
             referencedRelation: "entradas_financeiras"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entradas_financeiras_mensalidade_recorrente_id_fkey"
+            columns: ["mensalidade_recorrente_id"]
+            isOneToOne: false
+            referencedRelation: "mensalidades_recorrentes"
             referencedColumns: ["id"]
           },
           {
@@ -2609,6 +2628,70 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "memberships_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mensalidades_recorrentes: {
+        Row: {
+          ativo: boolean
+          cancelado_em: string | null
+          cliente_id: string
+          competencia_inicial: string
+          created_at: string
+          dia_vencimento: number
+          efetivo_de: string
+          id: string
+          observacao: string | null
+          org_id: string
+          pausado_em: string | null
+          updated_at: string
+          valor: number
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          cancelado_em?: string | null
+          cliente_id: string
+          competencia_inicial: string
+          created_at?: string
+          dia_vencimento: number
+          efetivo_de?: string
+          id?: string
+          observacao?: string | null
+          org_id?: string
+          pausado_em?: string | null
+          updated_at?: string
+          valor: number
+        }
+        Update: {
+          ativo?: boolean
+          cancelado_em?: string | null
+          cliente_id?: string
+          competencia_inicial?: string
+          created_at?: string
+          dia_vencimento?: number
+          efetivo_de?: string
+          id?: string
+          observacao?: string | null
+          org_id?: string
+          pausado_em?: string | null
+          updated_at?: string
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mensalidades_recorrentes_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mensalidades_recorrentes_org_id_fkey"
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
@@ -4013,6 +4096,10 @@ export type Database = {
       excluir_sprint: {
         Args: { _destino?: string; _sprint_id: string }
         Returns: number
+      }
+      gerar_mensalidades_competencia: {
+        Args: { _competencia: string; _dry_run?: boolean }
+        Returns: Json
       }
       has_role: {
         Args: {
