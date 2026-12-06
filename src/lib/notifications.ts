@@ -26,10 +26,21 @@ export interface AppNotification {
 
 export type SafeNotificationTarget =
   | { to: "/admin/conteudo"; search?: { c?: string } }
-  | { to: "/admin/cadastros" }
   | { to: "/admin/clientes/$clienteId"; params: { clienteId: string }; search: { tab: "conteudos" } }
   | { to: "/admin/sprints" }
-  | { to: "/admin/notificacoes" };
+  | { to: "/admin/notificacoes"; search?: { tipo: "cadastros" } };
+
+export type NotificationCenterTab = NotificationFilter | "cadastros";
+export function resolveNotificationTab(tipo: unknown, admin: boolean, legacy = false): NotificationCenterTab {
+  if (tipo === "cadastros" || (legacy && tipo === undefined)) return admin ? "cadastros" : "todas";
+  if (tipo === "nao_lidas" || tipo === "aprovacoes" || tipo === "ajustes" || tipo === "comentarios") return tipo;
+  return "todas";
+}
+
+export function notificationCategoryLabel(n: Pick<AppNotification, "entity_type" | "categoria">): string {
+  if (n.entity_type === "cadastro") return "Cadastros";
+  return { aprovacoes: "Aprovações", ajustes: "Ajustes", comentarios: "Comentários", outros: "Outros" }[n.categoria];
+}
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -42,10 +53,11 @@ export function resolveNotificationTarget(n: Pick<AppNotification, "entity_type"
     return { to: "/admin/conteudo", search: { c: entityId } };
   }
   if (n.entity_type === "cadastro") {
-    return { to: "/admin/cadastros" };
+    return { to: "/admin/notificacoes", search: { tipo: "cadastros" } };
   }
-  if (n.entity_type === "cliente" && (entityId || clienteId)) {
-    return { to: "/admin/clientes/$clienteId", params: { clienteId: (entityId ?? clienteId)! }, search: { tab: "conteudos" } };
+  const resolvedClienteId = entityId ?? clienteId;
+  if (n.entity_type === "cliente" && resolvedClienteId) {
+    return { to: "/admin/clientes/$clienteId", params: { clienteId: resolvedClienteId }, search: { tab: "conteudos" } };
   }
   if (n.entity_type === "tarefa") {
     return { to: "/admin/sprints" };

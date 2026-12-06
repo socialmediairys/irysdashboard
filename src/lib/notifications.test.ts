@@ -4,6 +4,7 @@ import {
   filterNotifications,
   formatRelativeTimePt,
   resolveNotificationTarget,
+  resolveNotificationTab,
   type AppNotification,
 } from "./notifications";
 
@@ -85,8 +86,29 @@ describe("resolveNotificationTarget", () => {
     ).toEqual({ to: "/admin/notificacoes" });
 
     expect(resolveNotificationTarget({ entity_type: "cadastro", entity_id: null, cliente_id: null })).toEqual({
-      to: "/admin/cadastros",
+      to: "/admin/notificacoes", search: { tipo: "cadastros" },
     });
+  });
+});
+
+describe("unified center routing", () => {
+  it("opens the registrations tab for an admin from the bell", () => {
+    expect(resolveNotificationTab("cadastros", true)).toBe("cadastros");
+  });
+  it("defaults the old registrations route to registrations for admins", () => {
+    expect(resolveNotificationTab(undefined, true, true)).toBe("cadastros");
+  });
+  it("does not expose registrations tabs to non-admins", () => {
+    expect(resolveNotificationTab("cadastros", false)).toBe("todas");
+    expect(resolveNotificationTab(undefined, false, true)).toBe("todas");
+  });
+  it("opens all notifications with no filter and ignores injected URLs", () => {
+    expect(resolveNotificationTab(undefined, true)).toBe("todas");
+    expect(resolveNotificationTab("https://evil.example", true)).toBe("todas");
+  });
+  it("keeps valid notification tabs in the URL", () => {
+    expect(resolveNotificationTab("aprovacoes", true)).toBe("aprovacoes");
+    expect(resolveNotificationTab("nao_lidas", false)).toBe("nao_lidas");
   });
 });
 

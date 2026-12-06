@@ -1,5 +1,10 @@
 # Roadmap
 
+## Sino e central unificada (sem publicação ou alterações no banco)
+- [x] Controlar abertura do sino e navegação segura para conteúdo/central
+- [x] Mostrar cadastros pendentes apenas para admins, com cache e contador separado
+- [x] Validar testes, desktop/mobile e build; documentar homologação
+
 ## Monitoring findings
 - [x] Block invalid returns to editing and restore failed optimistic moves
 - [x] Preserve saved material order in all Portal readers
