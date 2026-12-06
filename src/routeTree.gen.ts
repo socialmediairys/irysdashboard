@@ -30,6 +30,7 @@ import { Route as AuthenticatedAdminEstrategiaRouteImport } from './routes/_auth
 import { Route as AuthenticatedAdminFinanceiroRouteImport } from './routes/_authenticated/admin.financeiro'
 import { Route as AuthenticatedAdminJuridicoRouteImport } from './routes/_authenticated/admin.juridico'
 import { Route as AuthenticatedAdminMetricasSociaisRouteImport } from './routes/_authenticated/admin.metricas-sociais'
+import { Route as AuthenticatedAdminNotificacoesRouteImport } from './routes/_authenticated/admin.notificacoes'
 import { Route as AuthenticatedAdminPortalConteudosRouteImport } from './routes/_authenticated/admin.portal-conteudos'
 import { Route as AuthenticatedAdminRelatoriosRouteImport } from './routes/_authenticated/admin.relatorios'
 import { Route as AuthenticatedAdminSprintsRouteImport } from './routes/_authenticated/admin.sprints'
@@ -156,6 +157,12 @@ const AuthenticatedAdminMetricasSociaisRoute =
     path: '/metricas-sociais',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminNotificacoesRoute =
+  AuthenticatedAdminNotificacoesRouteImport.update({
+    id: '/notificacoes',
+    path: '/notificacoes',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminPortalConteudosRoute =
   AuthenticatedAdminPortalConteudosRouteImport.update({
     id: '/portal-conteudos',
@@ -237,6 +244,7 @@ export interface FileRoutesByFullPath {
   '/admin/financeiro': typeof AuthenticatedAdminFinanceiroRoute
   '/admin/juridico': typeof AuthenticatedAdminJuridicoRoute
   '/admin/metricas-sociais': typeof AuthenticatedAdminMetricasSociaisRoute
+  '/admin/notificacoes': typeof AuthenticatedAdminNotificacoesRoute
   '/admin/portal-conteudos': typeof AuthenticatedAdminPortalConteudosRoute
   '/admin/relatorios': typeof AuthenticatedAdminRelatoriosRoute
   '/admin/sprints': typeof AuthenticatedAdminSprintsRoute
@@ -268,6 +276,7 @@ export interface FileRoutesByTo {
   '/admin/financeiro': typeof AuthenticatedAdminFinanceiroRoute
   '/admin/juridico': typeof AuthenticatedAdminJuridicoRoute
   '/admin/metricas-sociais': typeof AuthenticatedAdminMetricasSociaisRoute
+  '/admin/notificacoes': typeof AuthenticatedAdminNotificacoesRoute
   '/admin/portal-conteudos': typeof AuthenticatedAdminPortalConteudosRoute
   '/admin/relatorios': typeof AuthenticatedAdminRelatoriosRoute
   '/admin/sprints': typeof AuthenticatedAdminSprintsRoute
@@ -302,6 +311,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/financeiro': typeof AuthenticatedAdminFinanceiroRoute
   '/_authenticated/admin/juridico': typeof AuthenticatedAdminJuridicoRoute
   '/_authenticated/admin/metricas-sociais': typeof AuthenticatedAdminMetricasSociaisRoute
+  '/_authenticated/admin/notificacoes': typeof AuthenticatedAdminNotificacoesRoute
   '/_authenticated/admin/portal-conteudos': typeof AuthenticatedAdminPortalConteudosRoute
   '/_authenticated/admin/relatorios': typeof AuthenticatedAdminRelatoriosRoute
   '/_authenticated/admin/sprints': typeof AuthenticatedAdminSprintsRoute
@@ -336,6 +346,7 @@ export interface FileRouteTypes {
     | '/admin/financeiro'
     | '/admin/juridico'
     | '/admin/metricas-sociais'
+    | '/admin/notificacoes'
     | '/admin/portal-conteudos'
     | '/admin/relatorios'
     | '/admin/sprints'
@@ -367,6 +378,7 @@ export interface FileRouteTypes {
     | '/admin/financeiro'
     | '/admin/juridico'
     | '/admin/metricas-sociais'
+    | '/admin/notificacoes'
     | '/admin/portal-conteudos'
     | '/admin/relatorios'
     | '/admin/sprints'
@@ -400,6 +412,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/financeiro'
     | '/_authenticated/admin/juridico'
     | '/_authenticated/admin/metricas-sociais'
+    | '/_authenticated/admin/notificacoes'
     | '/_authenticated/admin/portal-conteudos'
     | '/_authenticated/admin/relatorios'
     | '/_authenticated/admin/sprints'
@@ -573,6 +586,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminMetricasSociaisRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/notificacoes': {
+      id: '/_authenticated/admin/notificacoes'
+      path: '/notificacoes'
+      fullPath: '/admin/notificacoes'
+      preLoaderRoute: typeof AuthenticatedAdminNotificacoesRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/portal-conteudos': {
       id: '/_authenticated/admin/portal-conteudos'
       path: '/portal-conteudos'
@@ -659,6 +679,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminFinanceiroRoute: typeof AuthenticatedAdminFinanceiroRoute
   AuthenticatedAdminJuridicoRoute: typeof AuthenticatedAdminJuridicoRoute
   AuthenticatedAdminMetricasSociaisRoute: typeof AuthenticatedAdminMetricasSociaisRoute
+  AuthenticatedAdminNotificacoesRoute: typeof AuthenticatedAdminNotificacoesRoute
   AuthenticatedAdminPortalConteudosRoute: typeof AuthenticatedAdminPortalConteudosRoute
   AuthenticatedAdminRelatoriosRoute: typeof AuthenticatedAdminRelatoriosRoute
   AuthenticatedAdminSprintsRoute: typeof AuthenticatedAdminSprintsRoute
@@ -683,6 +704,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminJuridicoRoute: AuthenticatedAdminJuridicoRoute,
   AuthenticatedAdminMetricasSociaisRoute:
     AuthenticatedAdminMetricasSociaisRoute,
+  AuthenticatedAdminNotificacoesRoute: AuthenticatedAdminNotificacoesRoute,
   AuthenticatedAdminPortalConteudosRoute:
     AuthenticatedAdminPortalConteudosRoute,
   AuthenticatedAdminRelatoriosRoute: AuthenticatedAdminRelatoriosRoute,

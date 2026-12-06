@@ -2760,6 +2760,76 @@ export type Database = {
           },
         ]
       }
+      notificacoes: {
+        Row: {
+          actor_user_id: string | null
+          categoria: string
+          cliente_id: string | null
+          created_at: string
+          entity_id: string | null
+          entity_type: string
+          event_id: string
+          id: string
+          metadata: NonNullable<Json>
+          org_id: string
+          read_at: string | null
+          recipient_user_id: string
+          resumo: string | null
+          tipo: string
+          titulo: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_user_id?: string | null
+          categoria: string
+          cliente_id?: string | null
+          created_at?: string
+          entity_id?: string | null
+          entity_type: string
+          event_id: string
+          id?: string
+          metadata?: NonNullable<Json>
+          org_id: string
+          read_at?: string | null
+          recipient_user_id: string
+          resumo?: string | null
+          tipo: string
+          titulo: string
+        }
+        Update: {
+          actor_user_id?: string | null
+          categoria?: string
+          cliente_id?: string | null
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string
+          event_id?: string
+          id?: string
+          metadata?: NonNullable<Json>
+          org_id?: string
+          read_at?: string | null
+          recipient_user_id?: string
+          resumo?: string | null
+          tipo?: string
+          titulo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notificacoes_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notificacoes_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       onboarding_checklist: {
         Row: {
           cliente_id: string

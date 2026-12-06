@@ -1,7 +1,8 @@
-import { Link, useNavigate } from "@tanstack/react-router";
-import { Bell, CalendarDays, LogOut, Menu, Search, Settings } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { CalendarDays, LogOut, Menu, Search, Settings } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { NotificationsBell } from "@/components/layout/NotificationsBell";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,7 +21,6 @@ export function AdminTopbar({ onOpenMobile }: { onOpenMobile: () => void }) {
   const navigate = useNavigate();
   const [name, setName] = useState<string>("");
   const [email, setEmail] = useState<string>("");
-  const [pendentes, setPendentes] = useState(0);
   const [q, setQ] = useState("");
 
   useEffect(() => {
@@ -31,11 +31,6 @@ export function AdminTopbar({ onOpenMobile }: { onOpenMobile: () => void }) {
       setEmail(u.email ?? "");
       const { data: p } = await supabase.from("profiles").select("nome").eq("id", u.id).maybeSingle();
       setName((p as { nome?: string } | null)?.nome || u.email?.split("@")[0] || "");
-      const { count } = await supabase
-        .from("solicitacoes_cadastro")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "pendente");
-      setPendentes(count ?? 0);
     })();
   }, []);
 
@@ -75,15 +70,7 @@ export function AdminTopbar({ onOpenMobile }: { onOpenMobile: () => void }) {
       </form>
 
       <div className="ml-auto flex items-center gap-2">
-        <Link
-          to="/admin/cadastros"
-          className="relative flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
-          aria-label={`Notificações${pendentes ? ` (${pendentes} cadastros pendentes)` : ""}`}
-          title={pendentes ? `${pendentes} cadastro(s) pendente(s)` : "Sem pendências"}
-        >
-          <Bell size={17} strokeWidth={1.6} />
-          {pendentes > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary" />}
-        </Link>
+        <NotificationsBell />
 
         <div className="hidden h-9 items-center gap-2 rounded-md border border-border bg-card px-3 text-sm text-foreground md:flex">
           <span>{currentMonthLabel()}</span>

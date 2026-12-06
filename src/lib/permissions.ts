@@ -7,6 +7,7 @@ export const SECTION_ROLES: Record<string, StaffRole[]> = {
   "/admin/visao-geral": ALL,
   "/admin/sprints": ALL,
   "/admin/agenda": ALL,
+  "/admin/notificacoes": ALL,
   "/admin/clientes": ["admin", "gestor", "editor", "social", "financeiro"],
   "/admin/estrategia": ["admin", "gestor"],
   "/admin/crm": ["admin", "gestor"],

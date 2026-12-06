@@ -92,6 +92,13 @@
       "when": 1796259986908,
       "tag": "0012_financeiro_mensalidades_recorrentes_competencia",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796599432129,
+      "tag": "0013_central_notificacoes_operacionais",
+      "breakpoints": true
     }
   ]
 }

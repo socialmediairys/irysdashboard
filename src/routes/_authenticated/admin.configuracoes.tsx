@@ -16,7 +16,7 @@ type Setting = {
   label: string;
   description: string;
   icon: LucideIcon;
-  to?: "/admin/equipe" | "/admin/cadastros" | "/admin/juridico" | "/admin/portal-conteudos" | "/admin/agenda";
+  to?: "/admin/equipe" | "/admin/cadastros" | "/admin/juridico" | "/admin/portal-conteudos" | "/admin/agenda" | "/admin/notificacoes";
 };
 const ACTIVE_GROUPS: { title: string; detail: string; items: Setting[] }[] = [
   {
@@ -34,6 +34,7 @@ const ACTIVE_GROUPS: { title: string; detail: string; items: Setting[] }[] = [
       { label: "Modelos de contratos", description: "Documentos da prestação de serviços", icon: Scale, to: "/admin/juridico" },
       { label: "Conteúdos do portal", description: "Materiais de orientação para clientes", icon: FileText, to: "/admin/portal-conteudos" },
       { label: "Agenda", description: "Compromissos e Google Calendar", icon: CalendarDays, to: "/admin/agenda" },
+      { label: "Preferências e notificações", description: "Central de alertas de aprovações, ajustes e comentários", icon: SlidersHorizontal, to: "/admin/notificacoes" },
     ],
   },
 ];
@@ -43,7 +44,6 @@ const ROADMAP_ITEMS: Setting[] = [
   { label: "Fluxos de aprovação", description: "Prazos, responsáveis e padrões de revisão", icon: Workflow },
   { label: "Dados da organização", description: "Nome comercial, documentos e dados de contato", icon: Settings2 },
   { label: "Identidade da marca", description: "Marca da agência no portal, preservando o design do Irys", icon: Palette },
-  { label: "Preferências e notificações", description: "Alertas, e-mails e lembretes", icon: SlidersHorizontal },
   { label: "Domínio personalizado", description: "Endereço do portal e marca da agência", icon: Globe2 },
   { label: "Planos e pagamentos", description: "Checkout, cobranças e gestão da assinatura", icon: CreditCard },
   { label: "Privacidade e dados", description: "Exportação, retenção e controles da organização", icon: ShieldCheck },
