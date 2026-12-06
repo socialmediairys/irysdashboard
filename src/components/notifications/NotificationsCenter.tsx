@@ -1,0 +1,181 @@
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { BellOff, Check, CheckCheck, Loader2, RefreshCw, UserCheck, X } from "lucide-react";
+import { toast } from "sonner";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { NotificationIcon } from "@/components/layout/NotificationsBell";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useStaffAccess } from "@/lib/use-staff-roles";
+import {
+  filterNotifications, formatRelativeTimePt, resolveNotificationTarget, useNotifications,
+  type AppNotification, type NotificationFilter,
+} from "@/lib/notifications";
+import {
+  listarPendentes, listarClientesDisponiveis, aprovarSolicitacao, rejeitarSolicitacao,
+  type Solicitacao,
+} from "@/lib/cadastros.functions";
+import { cn } from "@/lib/utils";
+
+type ClienteDisp = { id: string; nome: string; email: string | null };
+type CenterTab = NotificationFilter | "cadastros";
+const FILTERS: { id: CenterTab; label: string }[] = [
+  { id: "todas", label: "Todas" }, { id: "nao_lidas", label: "Não lidas" },
+  { id: "aprovacoes", label: "Aprovações" }, { id: "ajustes", label: "Ajustes" },
+  { id: "comentarios", label: "Comentários" }, { id: "outros", label: "Outros" },
+  { id: "cadastros", label: "Cadastros pendentes" },
+];
+
+/** Reutiliza as server functions existentes. A aprovação é restrita a admin no backend. */
+function CadastrosPendentesPanel({ onCountChange }: { onCountChange?: (count: number) => void }) {
+  const [pendentes, setPendentes] = useState<Solicitacao[]>([]);
+  const [clientes, setClientes] = useState<ClienteDisp[]>([]);
+  const [selecoes, setSelecoes] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(true);
+  const [acting, setActing] = useState<string | null>(null);
+  const listPend = useServerFn(listarPendentes);
+  const listCli = useServerFn(listarClientesDisponiveis);
+  const aprovar = useServerFn(aprovarSolicitacao);
+  const rejeitar = useServerFn(rejeitarSolicitacao);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [p, c] = await Promise.all([listPend(), listCli()]);
+      setPendentes(p);
+      setClientes(c);
+      onCountChange?.(p.length);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não foi possível carregar cadastros pendentes.");
+    } finally { setLoading(false); }
+  }, [listPend, listCli, onCountChange]);
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  const handleAprovar = async (sol: Solicitacao) => {
+    const clienteId = selecoes[sol.id];
+    if (!clienteId) { toast.error("Selecione o cliente para vincular."); return; }
+    setActing(sol.id);
+    try {
+      await aprovar({ data: { solicitacaoId: sol.id, clienteId } });
+      toast.success(`Cadastro de ${sol.nome} aprovado.`);
+      await refresh();
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Falha ao aprovar o cadastro."); }
+    finally { setActing(null); }
+  };
+  const handleRejeitar = async (sol: Solicitacao) => {
+    if (!confirm(`Rejeitar o cadastro de ${sol.nome}?`)) return;
+    setActing(sol.id);
+    try {
+      await rejeitar({ data: { solicitacaoId: sol.id } });
+      toast.success("Cadastro rejeitado.");
+      await refresh();
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Falha ao rejeitar o cadastro."); }
+    finally { setActing(null); }
+  };
+
+  return (
+    <section className="space-y-3 rounded-xl border border-border bg-card p-4 sm:p-5" aria-label="Cadastros pendentes">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="flex items-center gap-2 text-sm font-semibold"><UserCheck size={17} /> Cadastros pendentes {pendentes.length > 0 ? `(${pendentes.length})` : ""}</h2>
+          <p className="mt-1 text-xs text-muted-foreground">Solicitações de acesso são revisadas aqui, junto das notificações operacionais.</p>
+        </div>
+        <Button type="button" size="sm" variant="outline" onClick={() => void refresh()} disabled={loading || acting !== null}>
+          <RefreshCw size={14} /> Atualizar
+        </Button>
+      </div>
+      {loading ? <p className="flex items-center gap-2 py-5 text-sm text-muted-foreground"><Loader2 size={15} className="animate-spin" /> Carregando cadastros…</p>
+      : pendentes.length === 0 ? <p className="rounded-lg bg-secondary/40 p-5 text-center text-sm text-muted-foreground">Nenhum cadastro aguardando aprovação.</p>
+      : <div className="divide-y divide-border">
+        {pendentes.map(sol => (
+          <div key={sol.id} className="grid gap-3 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(12rem,1fr)_auto] lg:items-center">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium">{sol.nome}</p>
+              <p className="truncate text-xs text-muted-foreground">{sol.email}</p>
+              <p className="text-xs text-muted-foreground">{new Date(sol.created_at).toLocaleDateString("pt-BR")}</p>
+            </div>
+            <Select value={selecoes[sol.id] || ""} onValueChange={value => setSelecoes(prev => ({ ...prev, [sol.id]: value }))}>
+              <SelectTrigger aria-label={`Vincular ${sol.nome} ao cliente`}><SelectValue placeholder="Vincular a um cliente" /></SelectTrigger>
+              <SelectContent>{clientes.map(c => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}</SelectContent>
+            </Select>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" disabled={acting !== null || !selecoes[sol.id]} onClick={() => void handleAprovar(sol)}><Check size={14}/> Aprovar</Button>
+              <Button size="sm" variant="outline" disabled={acting !== null} onClick={() => void handleRejeitar(sol)}><X size={14}/> Rejeitar</Button>
+            </div>
+          </div>
+        ))}
+      </div>}
+    </section>
+  );
+}
+
+export function NotificationsCenter() {
+  const navigate = useNavigate();
+  const { admin } = useStaffAccess();
+  const [filter, setFilter] = useState<CenterTab>("todas");
+  const { items, unreadCount, isLoading, markAsRead, markAllAsRead, refetch } = useNotifications();
+  const [cadastroCount, setCadastroCount] = useState<number | null>(null);
+  const onCountChange = useCallback((count: number) => setCadastroCount(count), []);
+  const visible = filter === "cadastros" ? [] : filterNotifications(items, filter);
+  const openNotification = (n: AppNotification) => {
+    if (!n.read_at) markAsRead.mutate(n.id);
+    void navigate(resolveNotificationTarget(n) as Parameters<typeof navigate>[0]);
+  };
+  const notificationFilters = admin ? FILTERS : FILTERS.filter(f => f.id !== "cadastros");
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Notificações e pendências"
+        description="Aprovações dos clientes, pedidos de alteração, comentários e solicitações de acesso que precisam da sua atenção."
+        actions={<div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" onClick={() => void refetch()}><RefreshCw size={14} /> Atualizar</Button>
+          {unreadCount > 0 && <Button size="sm" variant="outline" onClick={() => markAllAsRead.mutate()} disabled={markAllAsRead.isPending}>
+            <CheckCheck size={15} /> Marcar todas lidas ({unreadCount})
+          </Button>}
+        </div>}
+      />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="rounded-xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">Não lidas</p><p className="mt-1 text-2xl font-semibold">{unreadCount}</p></div>
+        <div className="rounded-xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">Alertas recentes</p><p className="mt-1 text-2xl font-semibold">{items.length}</p></div>
+        {admin && <div className="col-span-2 rounded-xl border border-border bg-card p-4 sm:col-span-1"><p className="text-xs text-muted-foreground">Cadastros pendentes</p><p className="mt-1 text-2xl font-semibold">{cadastroCount ?? "—"}</p></div>}
+      </div>
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filtrar notificações e pendências">
+        {notificationFilters.map(f => <button type="button" key={f.id} role="tab" aria-selected={filter === f.id} onClick={() => setFilter(f.id)}
+          className={cn("rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",filter === f.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:bg-accent")}>
+          {f.label}{f.id === "nao_lidas" && unreadCount > 0 ? ` (${unreadCount})` : ""}{f.id === "cadastros" && cadastroCount ? ` (${cadastroCount})` : ""}
+        </button>)}
+      </div>
+      {filter !== "cadastros" && (isLoading ? <div className="rounded-xl border border-border bg-card p-8 text-sm text-muted-foreground">Carregando notificações…</div>
+      : visible.length === 0 ? <div className="rounded-xl border border-border bg-card px-6 py-10 text-center">
+        <BellOff size={22} className="mx-auto text-muted-foreground" />
+        <p className="mt-3 text-sm font-medium">Nenhuma notificação nesta categoria</p>
+        <p className="mt-1 text-xs text-muted-foreground">Novas decisões dos clientes aparecerão aqui quando forem registradas no sistema.</p>
+      </div> : <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+        {visible.map(n => <li key={n.id} className={cn("flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between", !n.read_at && "bg-primary/[0.04]")}>
+          <button type="button" onClick={() => openNotification(n)} className="flex min-w-0 flex-1 items-start gap-3 text-left">
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-secondary"><NotificationIcon categoria={n.categoria} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-center gap-2"><span className={cn("text-sm", !n.read_at && "font-semibold")}>{n.titulo}</span>
+                {!n.read_at && <span className="h-2 w-2 rounded-full bg-primary" aria-label="Não lida"/>}
+                <span className="text-xs text-muted-foreground">{formatRelativeTimePt(n.created_at)}</span></span>
+              {n.resumo && <span className="mt-1 block text-xs text-muted-foreground">{n.resumo}</span>}
+            </span>
+          </button>
+          <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
+            {!n.read_at && <Button size="sm" variant="ghost" disabled={markAsRead.isPending} onClick={() => markAsRead.mutate(n.id)}><Check size={14}/> Marcar lida</Button>}
+            <Button size="sm" variant="outline" onClick={() => openNotification(n)}>Abrir</Button>
+          </div>
+        </li>)}
+      </ul>)}
+      {admin && (
+        // Mantido montado em outras abas para conservar a contagem sem requisições repetidas.
+        <div className={filter === "todas" || filter === "cadastros" ? "block" : "hidden"}>
+          <CadastrosPendentesPanel onCountChange={onCountChange}/>
+        </div>
+      )}
+      <p className="text-xs text-muted-foreground">A central reúne os eventos já integrados: aprovações, ajustes, comentários de clientes e solicitações de cadastro. Outros alertas operacionais exigem integração específica para não apresentar notificações incorretas.</p>
+    </div>
+  );
+}
