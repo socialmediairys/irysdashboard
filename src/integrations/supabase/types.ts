@@ -2998,6 +2998,9 @@ export type Database = {
           onboarding_concluido_em: string | null
           primary_color: string | null
           responsavel_nome: string | null
+          suspensa_em: string | null
+          suspensa_motivo: string | null
+          suspensa_por: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -3010,6 +3013,9 @@ export type Database = {
           onboarding_concluido_em?: string | null
           primary_color?: string | null
           responsavel_nome?: string | null
+          suspensa_em?: string | null
+          suspensa_motivo?: string | null
+          suspensa_por?: string | null
           updated_at?: string
         }
         Update: {
@@ -3021,6 +3027,9 @@ export type Database = {
           onboarding_concluido_em?: string | null
           primary_color?: string | null
           responsavel_nome?: string | null
+          suspensa_em?: string | null
+          suspensa_motivo?: string | null
+          suspensa_por?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -4389,8 +4398,13 @@ export type Database = {
         Args: { _dias: number; _email: string }
         Returns: undefined
       }
+      plataforma_reativar_org: { Args: { _org_id: string }; Returns: undefined }
       plataforma_revogar_liberacao: {
         Args: { _email: string }
+        Returns: undefined
+      }
+      plataforma_suspender_org: {
+        Args: { _motivo: string; _org_id: string }
         Returns: undefined
       }
       pode_criar_agencia: { Args: Record<PropertyKey, never>; Returns: boolean }
