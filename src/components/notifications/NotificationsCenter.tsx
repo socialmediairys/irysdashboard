@@ -30,7 +30,7 @@ function DecisionHistoryPanel() {
     queryFn: async () => {
       const { data, error } = await supabase.from("conteudo_eventos")
         .select("id, conteudo_id, tipo, detalhe, created_at, conteudos(titulo, clientes(nome))")
-        .in("tipo", ["avaliacao_ideia", "avaliacao_cliente", "ideia_aprovacao_registrada_painel", "ideia_retirada", "producao_retirada", "ideia_reaberta", "producao_reaberta"])
+        .in("tipo", ["avaliacao_ideia", "avaliacao_cliente", "ideia_aprovacao_registrada_painel", "aprovacao_administrativa", "ideia_retirada", "producao_retirada", "ideia_reaberta", "producao_reaberta"])
         .order("created_at", { ascending: false }).limit(50);
       if (error) throw error;
       return (data ?? []) as unknown as (DecisionEvent & { conteudos: { titulo: string | null; clientes: { nome: string | null } | null } | null })[];

@@ -4268,6 +4268,10 @@ export type Database = {
         Args: { _versao_id: string }
         Returns: string
       }
+      registrar_aprovacao_painel: {
+        Args: { _parte: string; _versao_id: string }
+        Returns: string
+      }
       retirar_aprovacao: {
         Args: {
           _conteudo_id: string

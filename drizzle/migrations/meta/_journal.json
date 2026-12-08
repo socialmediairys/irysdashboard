@@ -113,6 +113,20 @@
       "when": 1796749655478,
       "tag": "0015_fechamento_mensal_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796751155469,
+      "tag": "0016_aprovacao_administrativa_lote",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796751194309,
+      "tag": "0017_midias_conteudo_isolamento_org_e_notificacao_unica",
+      "breakpoints": true
     }
   ]
 }

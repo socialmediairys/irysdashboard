@@ -24,3 +24,5 @@
 - Panel-recorded idea approval uses a dedicated organization-admin RPC with parent-first locks and an explicit audit event; the confirmation captures the sent snapshot ID — why: external confirmation cannot overwrite a concurrent client decision or a replacement version.
 - Unit tests use a standalone Vitest configuration without the Start transport transform — why: mocked server-function handlers must execute locally rather than become generated RPC wrappers.
 - Notifications and legacy registrations share one center with URL-selected tabs; pending registrations use an admin-only, user-keyed shared query cache and a separate count from unread alerts — why: avoids duplicate badges, parallel screens and loading client records on every page.
+- Storage `midias-conteudo`: staff access requires the path's client (conteudos/<cliente>/… or <cliente>/…) to belong to a member org, or a matching `arquivos` row — why: no cross-org file or signed-URL access.
+- A client decision and its comment written in the same transaction produce one notification (event trigger absorbs the comment notice); both rows stay — why: no duplicate bell noise without losing history.

@@ -143,6 +143,7 @@ describe("histórico de decisões", () => {
     expect(classifyDecisionEvent({ tipo: "avaliacao_cliente", detalhe: "V2 · arte: alteracao_solicitada" }).kind).toBe("ajuste");
     expect(classifyDecisionEvent({ tipo: "producao_retirada", detalhe: "Produção V1 retirada" })).toEqual({ label: "Produção: retirada para revisão", kind: "outro" });
     expect(classifyDecisionEvent({ tipo: "ideia_reaberta", detalhe: "Ideia V1 reaberta" }).label).toBe("Ideia: aprovação reaberta");
+    expect(classifyDecisionEvent({ tipo: "aprovacao_administrativa", detalhe: "Produção V1 · arte · Aprovação registrada pelo painel" })).toEqual({ label: "Arte/legenda aprovada (registrada pelo painel)", kind: "aprovacao" });
     expect(classifyDecisionEvent({ tipo: "ideia_aprovacao_registrada_painel", detalhe: null }).kind).toBe("aprovacao");
   });
   it("abre a aba de histórico pela URL", () => { expect(rTab("historico", false)).toBe("historico"); });
