@@ -18,6 +18,39 @@ import {
 } from "@/lib/cadastros.functions";
 import { cn } from "@/lib/utils";
 import { usePendingRegistrations } from "@/lib/pending-registrations";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { classifyDecisionEvent, type DecisionEvent } from "@/lib/notifications";
+
+/** Histórico somente leitura das decisões editoriais (inclui as anteriores à central). Não gera notificações. */
+function DecisionHistoryPanel() {
+  const navigate = useNavigate();
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["historico-decisoes"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("conteudo_eventos")
+        .select("id, conteudo_id, tipo, detalhe, created_at")
+        .in("tipo", ["avaliacao_ideia", "avaliacao_cliente", "ideia_aprovacao_registrada_painel"])
+        .order("created_at", { ascending: false }).limit(50);
+      if (error) throw error;
+      return (data ?? []) as DecisionEvent[];
+    },
+    staleTime: 30_000,
+  });
+  if (isLoading) return <div className="rounded-xl border border-border bg-card p-8 text-sm text-muted-foreground">Carregando histórico…</div>;
+  if (error) return <div className="rounded-xl border border-border bg-card p-8 text-sm text-destructive">Não foi possível carregar o histórico. Atualize a página.</div>;
+  if (!data?.length) return <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">Nenhuma decisão registrada ainda.</div>;
+  return <section aria-label="Histórico de decisões" className="space-y-2">
+    <p className="text-xs text-muted-foreground">Últimas 50 decisões das clientes, incluindo as anteriores à central. É só consulta: não conta como não lida.</p>
+    <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+      {data.map(e => { const c = classifyDecisionEvent(e); return <li key={e.id}>
+        <button type="button" onClick={() => void navigate(resolveNotificationTarget({ entity_type: "conteudo", entity_id: e.conteudo_id, cliente_id: null }) as Parameters<typeof navigate>[0])} className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-3 p-4 text-left hover:bg-accent">
+          <span className="min-w-0"><span className={cn("block text-sm font-medium", c.kind === "ajuste" && "text-destructive")}>{c.label}</span>
+            {e.detalhe && <span className="block truncate text-xs text-muted-foreground">{e.detalhe}</span>}</span>
+          <span className="shrink-0 text-xs text-muted-foreground">{new Date(e.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</span>
+        </button></li>; })}
+    </ul></section>;
+}
 
 type ClienteDisp = { id: string; nome: string; email: string | null };
 type CenterTab = NotificationCenterTab;
@@ -26,6 +59,7 @@ const FILTERS: { id: CenterTab; label: string }[] = [
   { id: "aprovacoes", label: "Aprovações" }, { id: "ajustes", label: "Ajustes" },
   { id: "comentarios", label: "Comentários" },
   { id: "cadastros", label: "Cadastros pendentes" },
+  { id: "historico", label: "Histórico de decisões" },
 ];
 
 /** Reutiliza as server functions existentes. A aprovação é restrita a admin no backend. */
@@ -121,7 +155,7 @@ export function NotificationsCenter() {
   const pending = usePendingRegistrations(admin);
   const { items, unreadCount, isLoading, markAsRead, markAllAsRead, refetch } = useNotifications();
   const cadastroCount = admin ? pending.data?.length : undefined;
-  const visible = filter === "cadastros" ? [] : filterNotifications(items, filter);
+  const visible = filter === "cadastros" || filter === "historico" ? [] : filterNotifications(items, filter);
   const openNotification = (n: AppNotification) => {
     if (!n.read_at) markAsRead.mutate(n.id);
     void navigate(resolveNotificationTarget(n) as Parameters<typeof navigate>[0]);
@@ -152,7 +186,8 @@ export function NotificationsCenter() {
           {f.label}{f.id === "nao_lidas" && unreadCount > 0 ? ` (${unreadCount})` : ""}{f.id === "cadastros" && cadastroCount ? ` (${cadastroCount})` : ""}
         </Button>)}
       </div>
-      {filter !== "cadastros" && (isLoading ? <div className="rounded-xl border border-border bg-card p-8 text-sm text-muted-foreground">Carregando notificações…</div>
+      {filter === "historico" && <DecisionHistoryPanel/>}
+      {filter !== "cadastros" && filter !== "historico" && (isLoading ? <div className="rounded-xl border border-border bg-card p-8 text-sm text-muted-foreground">Carregando notificações…</div>
       : visible.length === 0 ? <div className="rounded-xl border border-border bg-card px-6 py-10 text-center">
         <BellOff size={22} className="mx-auto text-muted-foreground" />
         <p className="mt-3 text-sm font-medium">Nenhuma notificação nesta categoria</p>

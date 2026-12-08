@@ -30,9 +30,10 @@ export type SafeNotificationTarget =
   | { to: "/admin/sprints" }
   | { to: "/admin/notificacoes"; search?: { tipo: "cadastros" } };
 
-export type NotificationCenterTab = NotificationFilter | "cadastros";
+export type NotificationCenterTab = NotificationFilter | "cadastros" | "historico";
 export function resolveNotificationTab(tipo: unknown, admin: boolean, legacy = false): NotificationCenterTab {
   if (tipo === "cadastros" || (legacy && tipo === undefined)) return admin ? "cadastros" : "todas";
+  if (tipo === "historico") return "historico";
   if (tipo === "nao_lidas" || tipo === "aprovacoes" || tipo === "ajustes" || tipo === "comentarios") return tipo;
   return "todas";
 }
@@ -222,4 +223,15 @@ export function useNotifications() {
     markAsRead,
     markAllAsRead,
   };
+}
+export type DecisionEvent = { id: string; conteudo_id: string; tipo: string; detalhe: string | null; created_at: string };
+/** Classifica um evento editorial do histórico (decisões anteriores à central). */
+export function classifyDecisionEvent(e: Pick<DecisionEvent, "tipo" | "detalhe">): { label: string; kind: "aprovacao" | "ajuste" | "outro" } {
+  const d = (e.detalhe ?? "").toLowerCase();
+  const ajuste = /(alteracao|ajuste|reprov|recus|rejeit)/.test(d);
+  const etapa = e.tipo === "avaliacao_cliente" ? "Arte/legenda" : "Ideia";
+  if (e.tipo === "ideia_aprovacao_registrada_painel") return { label: "Ideia aprovada (registrada pelo painel)", kind: "aprovacao" };
+  if (ajuste) return { label: `${etapa}: ajuste solicitado`, kind: "ajuste" };
+  if (/aprovad/.test(d)) return { label: `${etapa}: aprovada pela cliente`, kind: "aprovacao" };
+  return { label: `${etapa}: decisão registrada`, kind: "outro" };
 }

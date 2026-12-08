@@ -29,3 +29,10 @@ Data: 08/12/2026. Escopo: somente Bloco A. Nenhuma migração aplicada, nada pub
 
 ## Próximo bloco recomendado
 Após autorizar os itens 1 e 2: Bloco B (fluxo editorial, portal, fechamento mensal e notificações).
+
+# Bloco B | 08/12/2026
+- **Fechamento mensal validado** com cliente e conteúdos temporários desfeitos automaticamente (nada gravado): bloqueia mês com pendente, data inválida e mês vazio; fecha; repetir não duplica; reabre preservando data de fechamento; não-admin bloqueado. 8/8.
+- **Coerência painel × portal (consulta no banco)**: 0 produções enviadas sem ideia aprovada; 0 aprovados com arte/legenda divergentes; 0 divergências entre status e versão atual (ideia e produção).
+- **Central**: nova aba "Histórico de decisões" (somente leitura, últimas 50 decisões, incluindo as anteriores à central; não conta como não lida). Testada no navegador em computador e celular.
+- Já funcionavam e foram preservados: aprovação em duas etapas, lote com idempotência, retirada/reabertura, sino e cadastros, histórico de meses no portal.
+- Pendências: teste ponta a ponta com conta de cliente de teste (aprovar/ajustar no portal → sino), lote com dados de teste nesta versão, filtro por período na central.
