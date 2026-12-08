@@ -14,8 +14,11 @@ Data: 08/12/2026. Escopo: somente Bloco A. Nenhuma migração aplicada, nada pub
 ## Corrigido nesta rodada (código, sem banco)
 - `ContentModule.tsx`: quando o fechamento mensal não está instalado, a tela informa isso claramente em vez de "Falha ao consultar" genérico; o botão continua bloqueado (não simula sucesso). O Portal já tratava esse caso.
 
-## Decisões que dependem de autorização (migrações propostas, não aplicadas)
-1. **Instalar fechamento mensal** (P0): portar `20261128000000_fechamento_mensal_portal.sql` para o mecanismo atual, com revisão de RLS por organização. Aditiva; rollback = desativar RPC.
+## Aplicado com autorização (08/12)
+- Fechamento mensal instalado (`drizzle/migrations/0014`, `0015`): tabela vazia, leitura por admin da org e pela própria cliente, escrita só pela RPC (admin, todos os conteúdos publicados). Nenhum conteúdo alterado. Pendente: homologar Concluir/Reabrir num mês de teste.
+
+## Decisões que dependem de autorização
+1. ~~Instalar fechamento mensal~~ (feito): portar `20261128000000_fechamento_mensal_portal.sql` para o mecanismo atual, com revisão de RLS por organização. Aditiva; rollback = desativar RPC.
 2. **Endurecimento de acesso** (P1): `REVOKE EXECUTE` das 3 funções `notify_from_*` de `anon, authenticated`; trocar papel `public`→`authenticated` nas 5 policies; revogar grants `anon` em tabelas sem leitura pública. Aditiva/não destrutiva; rollback = re-GRANT.
 3. **Multiempresa** (Bloco E): estrutura `organizations` + `memberships` já existe e é usada pela RLS. Falta: teste com segunda organização real, isolamento das 5 tabelas sem `org_id`, planos/limites e admin global. Plano detalhado antes de qualquer migração estrutural.
 

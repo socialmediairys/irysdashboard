@@ -2337,6 +2337,61 @@ export type Database = {
         }
         Relationships: []
       }
+      fechamentos_mensais: {
+        Row: {
+          cliente_id: string
+          fechado_em: string | null
+          fechado_por: string | null
+          id: string
+          mes: string
+          org_id: string
+          reaberto_em: string | null
+          reaberto_por: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cliente_id: string
+          fechado_em?: string | null
+          fechado_por?: string | null
+          id?: string
+          mes: string
+          org_id: string
+          reaberto_em?: string | null
+          reaberto_por?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          cliente_id?: string
+          fechado_em?: string | null
+          fechado_por?: string | null
+          id?: string
+          mes?: string
+          org_id?: string
+          reaberto_em?: string | null
+          reaberto_por?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fechamentos_mensais_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fechamentos_mensais_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ferramentas: {
         Row: {
           categoria: string
@@ -4140,6 +4195,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      alterar_fechamento_mensal: {
+        Args: { _cliente_id: string; _fechar: boolean; _mes: string }
+        Returns: string
+      }
       claim_billing_reminder: {
         Args: { _entry_id: string; _run_date: string; _stage: number }
         Returns: string
