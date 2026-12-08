@@ -628,6 +628,7 @@ function MonthlyCloseControls({ clienteId, mes, items }: { clienteId: string; me
   });
   const ativos = items.filter(c => c.status !== "ideia");
   const pendentes = ativos.filter(c => c.status !== "publicado");
+  const naoInstalado = !!error && /42P01|PGRST205|could not find the table|does not exist/i.test(`${(error as { code?: string }).code ?? ""} ${error.message}`);
   const fechado = close?.status === "fechado";
   const canClose = ativos.length > 0 && pendentes.length === 0;
   const submit = async () => {
@@ -647,7 +648,7 @@ function MonthlyCloseControls({ clienteId, mes, items }: { clienteId: string; me
   };
   return <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3">
     <div className="space-y-1"><div className="text-sm font-medium">Fechamento de {monthLabel(mes)}</div>
-      <p className="text-xs text-muted-foreground">{isLoading ? "Verificando…" : error ? "Falha ao consultar fechamento" : fechado ? "Mês fechado e arquivado no portal" : `${ativos.filter(c => c.status === "publicado").length}/${ativos.length} publicações concluídas · ${pendentes.length} pendente(s)`}</p>
+      <p className="text-xs text-muted-foreground">{isLoading ? "Verificando…" : naoInstalado ? "Fechamento mensal ainda não instalado no banco — aguardando autorização da atualização." : error ? "Falha ao consultar fechamento" : fechado ? "Mês fechado e arquivado no portal" : `${ativos.filter(c => c.status === "publicado").length}/${ativos.length} publicações concluídas · ${pendentes.length} pendente(s)`}</p>
     </div>
     <button className={btn} disabled={busy || isLoading || !!error || (!fechado && !canClose)} onClick={() => setConfirm(fechado ? "reopen" : "close")}>{fechado ? "Reabrir mês" : "Concluir mês"}</button>
     <Dialog open={!!confirm} onOpenChange={(open) => !open && !busy && setConfirm(null)}><DialogContent><DialogHeader><DialogTitle>{confirm === "close" ? `Concluir ${monthLabel(mes)}?` : `Reabrir ${monthLabel(mes)}?`}</DialogTitle><DialogDescription>O histórico será mantido. {confirm === "close" ? "Somente meses com todos os conteúdos publicados podem ser encerrados. O cronograma continuará acessível no histórico do cliente." : "O cronograma voltará a aparecer entre os planejamentos em andamento no portal."}</DialogDescription></DialogHeader><div className="flex justify-end gap-2"><button className={btn} disabled={busy} onClick={() => setConfirm(null)}>Cancelar</button><button className={btnPrimary} disabled={busy} onClick={() => void submit()}>{busy ? "Salvando…" : "Confirmar"}</button></div></DialogContent></Dialog>
