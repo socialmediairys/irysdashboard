@@ -17,6 +17,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedMeuPortalRouteImport } from './routes/_authenticated/meu-portal'
+import { Route as AuthenticatedPrimeiroAcessoRouteImport } from './routes/_authenticated/primeiro-acesso'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedAdminAgendaRouteImport } from './routes/_authenticated/admin.agenda'
 import { Route as AuthenticatedAdminBibliotecaMidiaRouteImport } from './routes/_authenticated/admin.biblioteca-midia'
@@ -81,6 +82,12 @@ const AuthenticatedMeuPortalRoute = AuthenticatedMeuPortalRouteImport.update({
   path: '/meu-portal',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedPrimeiroAcessoRoute =
+  AuthenticatedPrimeiroAcessoRouteImport.update({
+    id: '/primeiro-acesso',
+    path: '/primeiro-acesso',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -232,6 +239,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/app': typeof AuthenticatedAppRoute
   '/meu-portal': typeof AuthenticatedMeuPortalRoute
+  '/primeiro-acesso': typeof AuthenticatedPrimeiroAcessoRoute
   '/admin/agenda': typeof AuthenticatedAdminAgendaRoute
   '/admin/biblioteca-midia': typeof AuthenticatedAdminBibliotecaMidiaRoute
   '/admin/cadastros': typeof AuthenticatedAdminCadastrosRoute
@@ -264,6 +272,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/app': typeof AuthenticatedAppRoute
   '/meu-portal': typeof AuthenticatedMeuPortalRoute
+  '/primeiro-acesso': typeof AuthenticatedPrimeiroAcessoRoute
   '/admin/agenda': typeof AuthenticatedAdminAgendaRoute
   '/admin/biblioteca-midia': typeof AuthenticatedAdminBibliotecaMidiaRoute
   '/admin/cadastros': typeof AuthenticatedAdminCadastrosRoute
@@ -299,6 +308,7 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/app': typeof AuthenticatedAppRoute
   '/_authenticated/meu-portal': typeof AuthenticatedMeuPortalRoute
+  '/_authenticated/primeiro-acesso': typeof AuthenticatedPrimeiroAcessoRoute
   '/_authenticated/admin/agenda': typeof AuthenticatedAdminAgendaRoute
   '/_authenticated/admin/biblioteca-midia': typeof AuthenticatedAdminBibliotecaMidiaRoute
   '/_authenticated/admin/cadastros': typeof AuthenticatedAdminCadastrosRoute
@@ -334,6 +344,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/meu-portal'
+    | '/primeiro-acesso'
     | '/admin/agenda'
     | '/admin/biblioteca-midia'
     | '/admin/cadastros'
@@ -366,6 +377,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/app'
     | '/meu-portal'
+    | '/primeiro-acesso'
     | '/admin/agenda'
     | '/admin/biblioteca-midia'
     | '/admin/cadastros'
@@ -400,6 +412,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_authenticated/app'
     | '/_authenticated/meu-portal'
+    | '/_authenticated/primeiro-acesso'
     | '/_authenticated/admin/agenda'
     | '/_authenticated/admin/biblioteca-midia'
     | '/_authenticated/admin/cadastros'
@@ -493,6 +506,13 @@ declare module '@tanstack/react-router' {
       path: '/meu-portal'
       fullPath: '/meu-portal'
       preLoaderRoute: typeof AuthenticatedMeuPortalRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/primeiro-acesso': {
+      id: '/_authenticated/primeiro-acesso'
+      path: '/primeiro-acesso'
+      fullPath: '/primeiro-acesso'
+      preLoaderRoute: typeof AuthenticatedPrimeiroAcessoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/admin/': {
@@ -723,6 +743,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
   AuthenticatedAppRoute: typeof AuthenticatedAppRoute
   AuthenticatedMeuPortalRoute: typeof AuthenticatedMeuPortalRoute
+  AuthenticatedPrimeiroAcessoRoute: typeof AuthenticatedPrimeiroAcessoRoute
   AuthenticatedMeuPortalConteudoConteudoIdRoute: typeof AuthenticatedMeuPortalConteudoConteudoIdRoute
 }
 
@@ -730,6 +751,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
   AuthenticatedAppRoute: AuthenticatedAppRoute,
   AuthenticatedMeuPortalRoute: AuthenticatedMeuPortalRoute,
+  AuthenticatedPrimeiroAcessoRoute: AuthenticatedPrimeiroAcessoRoute,
   AuthenticatedMeuPortalConteudoConteudoIdRoute:
     AuthenticatedMeuPortalConteudoConteudoIdRoute,
 }

@@ -40,3 +40,14 @@ Migrações `0018_admin_plataforma_x_admin_agencia` e `0019_user_roles_admin_org
 Testes (2 orgs temporárias, 3 contas): 43/43. Irys: 67/67 arquivos reais continuam acessíveis; papéis reais inalterados (1 admin, 5 clientes). Limpeza: 0 registros e 0 arquivos de teste.
 
 Pendente (não autorizado ainda): suspensão, convites, cadastro de agência, primeiro acesso. Residual: papéis continuam por usuário (não por org) — seguro enquanto vale "uma org por usuário".
+
+## Aplicado (autorizado): cadastro de agência em modo fechado + primeiro acesso
+Migração `0020_cadastro_agencia_modo_fechado` (aditiva).
+- `saas_liberacoes` (e-mails liberados; só a plataforma gerencia). Sem cadastro público.
+- `pode_criar_agencia()` / `criar_agencia(_nome,_responsavel)`: só conta liberada, sem organização, sem papel de equipe e não vinculada a cliente; cria org, vínculo admin, papel admin (remove o "cliente" automático), marca a liberação como usada. Repetição devolve a mesma org (índice único `criada_por` + lock).
+- `organizations`: `criada_por`, `responsavel_nome`, `onboarding_concluido_em`.
+- Tela `/primeiro-acesso` (nome da agência, responsável, orientações) e `/app` encaminha contas liberadas para ela.
+
+Testes: navegador — /app → primeiro acesso → duplo clique em Criar não duplica → painel; Equipe do admin X lista só os 2 usuários da X, atribui/remove papel; admin Y não vê colaboradores da X; conta não liberada vê "indisponível". API: 42/42 (12 tabelas vazias e restritas à própria org, sem acesso à Irys, sem criação/alteração cruzada, admin de agência não libera cadastros). Limpeza: 0 registros de teste; Irys intacta.
+
+Como liberar uma agência hoje: a plataforma insere o e-mail em `saas_liberacoes` (ainda sem tela). A pessoa cria conta normalmente e entra em /app.

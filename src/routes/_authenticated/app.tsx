@@ -24,6 +24,11 @@ function AppDispatch() {
   useEffect(() => {
     (async () => {
       try {
+        const { data: podeCriar } = await supabase.rpc("pode_criar_agencia");
+        if (podeCriar === true) {
+          navigate({ to: "/primeiro-acesso" });
+          return;
+        }
         const r = await status();
         if (r.tipo === "admin") {
           navigate({ to: "/admin/visao-geral" });

@@ -2940,27 +2940,36 @@ export type Database = {
       organizations: {
         Row: {
           created_at: string
+          criada_por: string | null
           id: string
           logo_url: string | null
           name: string
+          onboarding_concluido_em: string | null
           primary_color: string | null
+          responsavel_nome: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
+          criada_por?: string | null
           id?: string
           logo_url?: string | null
           name: string
+          onboarding_concluido_em?: string | null
           primary_color?: string | null
+          responsavel_nome?: string | null
           updated_at?: string
         }
         Update: {
           created_at?: string
+          criada_por?: string | null
           id?: string
           logo_url?: string | null
           name?: string
+          onboarding_concluido_em?: string | null
           primary_color?: string | null
+          responsavel_nome?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -3294,6 +3303,36 @@ export type Database = {
           },
           {
             foreignKeyName: "reportei_links_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      saas_liberacoes: {
+        Row: {
+          criado_em: string
+          email: string
+          org_id: string | null
+          usado_em: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          criado_em?: string
+          email: string
+          org_id?: string | null
+          usado_em?: string | null
+        }
+        Update: {
+          criado_em?: string
+          email?: string
+          org_id?: string | null
+          usado_em?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saas_liberacoes_org_id_fkey"
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
@@ -4232,6 +4271,10 @@ export type Database = {
         Args: { _comentario?: string; _decisao: string; _versao_id: string }
         Returns: string
       }
+      criar_agencia: {
+        Args: { _nome: string; _responsavel: string }
+        Returns: string
+      }
       current_cliente_id: { Args: Record<PropertyKey, never>; Returns: string }
       enviar_ideia: { Args: { _conteudo_id: string }; Returns: number }
       enviar_ideias_lote: {
@@ -4268,6 +4311,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      pode_criar_agencia: { Args: Record<PropertyKey, never>; Returns: boolean }
       portal_conteudos: {
         Args: { _cliente_id: string }
         Returns: {
