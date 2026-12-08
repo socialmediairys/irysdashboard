@@ -52,11 +52,13 @@ function EquipePage() {
   }, []);
 
   async function adicionarPapel(userId: string, papel: Papel) {
-    await supabase.from("user_roles").insert({ user_id: userId, role: papel });
+    const { error } = await supabase.rpc("org_definir_papel", { _user_id: userId, _role: papel, _ativo: true });
+    if (error) alert(error.message);
     await carregar();
   }
   async function removerPapel(userId: string, papel: Papel) {
-    await supabase.from("user_roles").delete().eq("user_id", userId).eq("role", papel);
+    const { error } = await supabase.rpc("org_definir_papel", { _user_id: userId, _role: papel, _ativo: false });
+    if (error) alert(error.message);
     await carregar();
   }
 

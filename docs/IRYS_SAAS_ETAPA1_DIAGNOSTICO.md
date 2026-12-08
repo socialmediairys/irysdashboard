@@ -27,3 +27,16 @@ Somente leitura; nenhuma migração aplicada.
 - F. Testes com duas organizações temporárias e limpeza total, como no Bloco B.
 
 Fica para depois: tela de primeiro acesso (UI mínima) e troca de organização.
+
+## Aplicado (autorizado): admin da plataforma x admin da agência
+Migrações `0018_admin_plataforma_x_admin_agencia` e `0019_user_roles_admin_org_select_definer` (aditivas).
+- `platform_admins` + `private.is_platform_admin()`; conta principal da Irys incluída.
+- `user_roles`: edição direta só pela plataforma; admin da agência lê papéis só de usuários da própria org e altera via RPC `org_definir_papel(_user_id,_role,_ativo)` (mesma org, nunca conta da plataforma, mantém ≥1 admin). Tela Equipe passou a usar a RPC.
+- `topicos_fase`, `conteudos_globais`, escrita em `videos-sistema`, cadastros sem org: só plataforma.
+- Buckets audios-cliente, videos-cliente, documentos, recursos-marca, geral: admin só da própria org (`private.objeto_da_org`); arquivo sem org só plataforma.
+- Trigger: um usuário pertence a uma única organização.
+- RPCs editoriais revisadas: usam checagem cliente/equipe + org; sem mudança.
+
+Testes (2 orgs temporárias, 3 contas): 43/43. Irys: 67/67 arquivos reais continuam acessíveis; papéis reais inalterados (1 admin, 5 clientes). Limpeza: 0 registros e 0 arquivos de teste.
+
+Pendente (não autorizado ainda): suspensão, convites, cadastro de agência, primeiro acesso. Residual: papéis continuam por usuário (não por org) — seguro enquanto vale "uma org por usuário".

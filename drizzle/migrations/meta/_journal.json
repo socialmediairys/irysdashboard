@@ -127,6 +127,20 @@
       "when": 1796751194309,
       "tag": "0017_midias_conteudo_isolamento_org_e_notificacao_unica",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796752666134,
+      "tag": "0018_admin_plataforma_x_admin_agencia",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796752775864,
+      "tag": "0019_user_roles_admin_org_select_definer",
+      "breakpoints": true
     }
   ]
 }
