@@ -148,6 +148,13 @@
       "when": 1796753106037,
       "tag": "0020_cadastro_agencia_modo_fechado",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796753499214,
+      "tag": "0021_liberacoes_e_convites",
+      "breakpoints": true
     }
   ]
 }

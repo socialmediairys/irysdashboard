@@ -2937,6 +2937,57 @@ export type Database = {
           },
         ]
       }
+      org_convites: {
+        Row: {
+          aceito_em: string | null
+          aceito_por: string | null
+          criado_em: string
+          criado_por: string
+          email: string
+          expira_em: string
+          id: string
+          org_id: string
+          revogado_em: string | null
+          role: Database["public"]["Enums"]["app_role"]
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          aceito_em?: string | null
+          aceito_por?: string | null
+          criado_em?: string
+          criado_por: string
+          email: string
+          expira_em: string
+          id?: string
+          org_id: string
+          revogado_em?: string | null
+          role: Database["public"]["Enums"]["app_role"]
+          token_hash: string
+        }
+        Update: {
+          aceito_em?: string | null
+          aceito_por?: string | null
+          criado_em?: string
+          criado_por?: string
+          email?: string
+          expira_em?: string
+          id?: string
+          org_id?: string
+          revogado_em?: string | null
+          role?: Database["public"]["Enums"]["app_role"]
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_convites_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organizations: {
         Row: {
           created_at: string
@@ -3314,20 +3365,29 @@ export type Database = {
         Row: {
           criado_em: string
           email: string
+          expira_em: string | null
+          liberado_por: string | null
           org_id: string | null
+          revogado_em: string | null
           usado_em: string | null
         }
         ComputedFields: never
         Insert: {
           criado_em?: string
           email: string
+          expira_em?: string | null
+          liberado_por?: string | null
           org_id?: string | null
+          revogado_em?: string | null
           usado_em?: string | null
         }
         Update: {
           criado_em?: string
           email?: string
+          expira_em?: string | null
+          liberado_por?: string | null
           org_id?: string | null
+          revogado_em?: string | null
           usado_em?: string | null
         }
         Relationships: [
@@ -4250,6 +4310,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      aceitar_convite: { Args: { _token: string }; Returns: string }
       alterar_fechamento_mensal: {
         Args: { _cliente_id: string; _fechar: boolean; _mes: string }
         Returns: string
@@ -4303,12 +4364,33 @@ export type Database = {
           nome: string
         }[]
       }
+      org_criar_convite: {
+        Args: {
+          _dias: number
+          _email: string
+          _role: Database["public"]["Enums"]["app_role"]
+        }
+        Returns: string
+      }
       org_definir_papel: {
         Args: {
           _ativo: boolean
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
+        Returns: undefined
+      }
+      org_renovar_convite: {
+        Args: { _dias: number; _id: string }
+        Returns: string
+      }
+      org_revogar_convite: { Args: { _id: string }; Returns: undefined }
+      plataforma_liberar_email: {
+        Args: { _dias: number; _email: string }
+        Returns: undefined
+      }
+      plataforma_revogar_liberacao: {
+        Args: { _email: string }
         Returns: undefined
       }
       pode_criar_agencia: { Args: Record<PropertyKey, never>; Returns: boolean }

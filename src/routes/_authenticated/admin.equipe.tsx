@@ -5,6 +5,8 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { StatusBadge, type StatusVariant } from "@/components/ui/status-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Shield, Users, X } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { InvitesPanel } from "@/components/team/InvitesPanel";
 
 export const Route = createFileRoute("/_authenticated/admin/equipe")({
   head: () => ({ meta: [{ title: "Equipe & Papéis — Irys OS" }] }),
@@ -30,6 +32,7 @@ type Membro = { id: string; nome: string | null; email: string | null; papeis: P
 function EquipePage() {
   const [membros, setMembros] = useState<Membro[]>([]);
   const [loading, setLoading] = useState(true);
+  const [plataforma, setPlataforma] = useState(false);
 
   async function carregar() {
     setLoading(true);
@@ -48,6 +51,7 @@ function EquipePage() {
   }
 
   useEffect(() => {
+    void supabase.from("platform_admins").select("user_id").then(({ data }) => setPlataforma((data ?? []).length > 0));
     void carregar();
   }, []);
 
@@ -70,6 +74,12 @@ function EquipePage() {
       />
 
       <div className="space-y-4">
+        {plataforma && (
+          <Link to="/admin/plataforma" className="inline-block text-sm text-primary underline">
+            Liberação de agências (plataforma)
+          </Link>
+        )}
+        <InvitesPanel />
         <div className="flex items-start gap-2 rounded-2xl bg-card p-4 text-sm text-muted-foreground shadow-card">
           <Shield className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.6} />
           <p>

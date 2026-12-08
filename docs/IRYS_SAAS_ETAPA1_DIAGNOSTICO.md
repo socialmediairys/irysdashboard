@@ -51,3 +51,12 @@ Migração `0020_cadastro_agencia_modo_fechado` (aditiva).
 Testes: navegador — /app → primeiro acesso → duplo clique em Criar não duplica → painel; Equipe do admin X lista só os 2 usuários da X, atribui/remove papel; admin Y não vê colaboradores da X; conta não liberada vê "indisponível". API: 42/42 (12 tabelas vazias e restritas à própria org, sem acesso à Irys, sem criação/alteração cruzada, admin de agência não libera cadastros). Limpeza: 0 registros de teste; Irys intacta.
 
 Como liberar uma agência hoje: a plataforma insere o e-mail em `saas_liberacoes` (ainda sem tela). A pessoa cria conta normalmente e entra em /app.
+
+## Aplicado (autorizado): liberações de agência + convites de colaboradores
+Migração `0021_liberacoes_e_convites` (aditiva).
+- `saas_liberacoes` + `expira_em`, `liberado_por`, `revogado_em`; RPCs `plataforma_liberar_email` (1–90 dias, sem duplicar ativa) e `plataforma_revogar_liberacao` (só não usadas). `pode_criar_agencia` recusa vencidas/revogadas. Tela `/admin/plataforma` (só plataforma; link na Equipe).
+- `org_convites` (token só como hash SHA-256, coluna não legível pela API; 1 convite ativo por e-mail/org). RPCs `org_criar_convite` (1–30 dias, nunca papel cliente, nunca e-mail já em organização ou admin da plataforma), `org_revogar_convite`, `org_renovar_convite` (revoga e gera novo), `aceitar_convite` (e-mail precisa bater, uso único, idempotente para a mesma pessoa).
+- Equipe: painel de convites (gerar, pendente/aceito/expirado/revogado, revogar, gerar novo link). Sem provedor de e-mail: link copiado e enviado manualmente.
+- `/convite#token=…`: token no fragmento (não vai a logs do servidor), removido da barra; sem login guarda e volta após entrar.
+
+Testes: navegador 9/9 (plataforma libera e recusa duplicada; admin de agência bloqueado; 2 agências criadas; convite gerado; aceito pela convidada e entrada no painel). API 37/37 (uso repetido, outro e-mail, expirado, revogado, token inventado, acesso cruzado de revogar/renovar/ver, duplicado, papel cliente, admin da plataforma, não-admin convidando, e-mail não autorizado, liberação revogada, registro de quem liberou). Limpeza: 0 registros de teste; Irys intacta.

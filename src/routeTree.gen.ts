@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CadastroRouteImport } from './routes/cadastro'
+import { Route as ConviteRouteImport } from './routes/convite'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
@@ -32,6 +33,7 @@ import { Route as AuthenticatedAdminFinanceiroRouteImport } from './routes/_auth
 import { Route as AuthenticatedAdminJuridicoRouteImport } from './routes/_authenticated/admin.juridico'
 import { Route as AuthenticatedAdminMetricasSociaisRouteImport } from './routes/_authenticated/admin.metricas-sociais'
 import { Route as AuthenticatedAdminNotificacoesRouteImport } from './routes/_authenticated/admin.notificacoes'
+import { Route as AuthenticatedAdminPlataformaRouteImport } from './routes/_authenticated/admin.plataforma'
 import { Route as AuthenticatedAdminPortalConteudosRouteImport } from './routes/_authenticated/admin.portal-conteudos'
 import { Route as AuthenticatedAdminRelatoriosRouteImport } from './routes/_authenticated/admin.relatorios'
 import { Route as AuthenticatedAdminSprintsRouteImport } from './routes/_authenticated/admin.sprints'
@@ -60,6 +62,11 @@ const AuthRoute = AuthRouteImport.update({
 const CadastroRoute = CadastroRouteImport.update({
   id: '/cadastro',
   path: '/cadastro',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConviteRoute = ConviteRouteImport.update({
+  id: '/convite',
+  path: '/convite',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -170,6 +177,12 @@ const AuthenticatedAdminNotificacoesRoute =
     path: '/notificacoes',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminPlataformaRoute =
+  AuthenticatedAdminPlataformaRouteImport.update({
+    id: '/plataforma',
+    path: '/plataforma',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAdminPortalConteudosRoute =
   AuthenticatedAdminPortalConteudosRouteImport.update({
     id: '/portal-conteudos',
@@ -235,6 +248,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/cadastro': typeof CadastroRoute
+  '/convite': typeof ConviteRoute
   '/login': typeof LoginRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/app': typeof AuthenticatedAppRoute
@@ -253,6 +267,7 @@ export interface FileRoutesByFullPath {
   '/admin/juridico': typeof AuthenticatedAdminJuridicoRoute
   '/admin/metricas-sociais': typeof AuthenticatedAdminMetricasSociaisRoute
   '/admin/notificacoes': typeof AuthenticatedAdminNotificacoesRoute
+  '/admin/plataforma': typeof AuthenticatedAdminPlataformaRoute
   '/admin/portal-conteudos': typeof AuthenticatedAdminPortalConteudosRoute
   '/admin/relatorios': typeof AuthenticatedAdminRelatoriosRoute
   '/admin/sprints': typeof AuthenticatedAdminSprintsRoute
@@ -269,6 +284,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/cadastro': typeof CadastroRoute
+  '/convite': typeof ConviteRoute
   '/login': typeof LoginRoute
   '/app': typeof AuthenticatedAppRoute
   '/meu-portal': typeof AuthenticatedMeuPortalRoute
@@ -286,6 +302,7 @@ export interface FileRoutesByTo {
   '/admin/juridico': typeof AuthenticatedAdminJuridicoRoute
   '/admin/metricas-sociais': typeof AuthenticatedAdminMetricasSociaisRoute
   '/admin/notificacoes': typeof AuthenticatedAdminNotificacoesRoute
+  '/admin/plataforma': typeof AuthenticatedAdminPlataformaRoute
   '/admin/portal-conteudos': typeof AuthenticatedAdminPortalConteudosRoute
   '/admin/relatorios': typeof AuthenticatedAdminRelatoriosRoute
   '/admin/sprints': typeof AuthenticatedAdminSprintsRoute
@@ -304,6 +321,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/cadastro': typeof CadastroRoute
+  '/convite': typeof ConviteRoute
   '/login': typeof LoginRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/app': typeof AuthenticatedAppRoute
@@ -322,6 +340,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/juridico': typeof AuthenticatedAdminJuridicoRoute
   '/_authenticated/admin/metricas-sociais': typeof AuthenticatedAdminMetricasSociaisRoute
   '/_authenticated/admin/notificacoes': typeof AuthenticatedAdminNotificacoesRoute
+  '/_authenticated/admin/plataforma': typeof AuthenticatedAdminPlataformaRoute
   '/_authenticated/admin/portal-conteudos': typeof AuthenticatedAdminPortalConteudosRoute
   '/_authenticated/admin/relatorios': typeof AuthenticatedAdminRelatoriosRoute
   '/_authenticated/admin/sprints': typeof AuthenticatedAdminSprintsRoute
@@ -340,6 +359,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/cadastro'
+    | '/convite'
     | '/login'
     | '/admin'
     | '/app'
@@ -358,6 +378,7 @@ export interface FileRouteTypes {
     | '/admin/juridico'
     | '/admin/metricas-sociais'
     | '/admin/notificacoes'
+    | '/admin/plataforma'
     | '/admin/portal-conteudos'
     | '/admin/relatorios'
     | '/admin/sprints'
@@ -374,6 +395,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/cadastro'
+    | '/convite'
     | '/login'
     | '/app'
     | '/meu-portal'
@@ -391,6 +413,7 @@ export interface FileRouteTypes {
     | '/admin/juridico'
     | '/admin/metricas-sociais'
     | '/admin/notificacoes'
+    | '/admin/plataforma'
     | '/admin/portal-conteudos'
     | '/admin/relatorios'
     | '/admin/sprints'
@@ -408,6 +431,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/cadastro'
+    | '/convite'
     | '/login'
     | '/_authenticated/admin'
     | '/_authenticated/app'
@@ -426,6 +450,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/juridico'
     | '/_authenticated/admin/metricas-sociais'
     | '/_authenticated/admin/notificacoes'
+    | '/_authenticated/admin/plataforma'
     | '/_authenticated/admin/portal-conteudos'
     | '/_authenticated/admin/relatorios'
     | '/_authenticated/admin/sprints'
@@ -444,6 +469,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   CadastroRoute: typeof CadastroRoute
+  ConviteRoute: typeof ConviteRoute
   LoginRoute: typeof LoginRoute
   ApiPublicGoogleCalendarCallbackRoute: typeof ApiPublicGoogleCalendarCallbackRoute
   ApiPublicMetaBusinessCallbackRoute: typeof ApiPublicMetaBusinessCallbackRoute
@@ -478,6 +504,13 @@ declare module '@tanstack/react-router' {
       path: '/cadastro'
       fullPath: '/cadastro'
       preLoaderRoute: typeof CadastroRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/convite': {
+      id: '/convite'
+      path: '/convite'
+      fullPath: '/convite'
+      preLoaderRoute: typeof ConviteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -613,6 +646,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminNotificacoesRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/plataforma': {
+      id: '/_authenticated/admin/plataforma'
+      path: '/plataforma'
+      fullPath: '/admin/plataforma'
+      preLoaderRoute: typeof AuthenticatedAdminPlataformaRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/admin/portal-conteudos': {
       id: '/_authenticated/admin/portal-conteudos'
       path: '/portal-conteudos'
@@ -700,6 +740,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminJuridicoRoute: typeof AuthenticatedAdminJuridicoRoute
   AuthenticatedAdminMetricasSociaisRoute: typeof AuthenticatedAdminMetricasSociaisRoute
   AuthenticatedAdminNotificacoesRoute: typeof AuthenticatedAdminNotificacoesRoute
+  AuthenticatedAdminPlataformaRoute: typeof AuthenticatedAdminPlataformaRoute
   AuthenticatedAdminPortalConteudosRoute: typeof AuthenticatedAdminPortalConteudosRoute
   AuthenticatedAdminRelatoriosRoute: typeof AuthenticatedAdminRelatoriosRoute
   AuthenticatedAdminSprintsRoute: typeof AuthenticatedAdminSprintsRoute
@@ -725,6 +766,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminMetricasSociaisRoute:
     AuthenticatedAdminMetricasSociaisRoute,
   AuthenticatedAdminNotificacoesRoute: AuthenticatedAdminNotificacoesRoute,
+  AuthenticatedAdminPlataformaRoute: AuthenticatedAdminPlataformaRoute,
   AuthenticatedAdminPortalConteudosRoute:
     AuthenticatedAdminPortalConteudosRoute,
   AuthenticatedAdminRelatoriosRoute: AuthenticatedAdminRelatoriosRoute,
@@ -764,6 +806,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   CadastroRoute: CadastroRoute,
+  ConviteRoute: ConviteRoute,
   LoginRoute: LoginRoute,
   ApiPublicGoogleCalendarCallbackRoute: ApiPublicGoogleCalendarCallbackRoute,
   ApiPublicMetaBusinessCallbackRoute: ApiPublicMetaBusinessCallbackRoute,

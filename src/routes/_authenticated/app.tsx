@@ -24,6 +24,10 @@ function AppDispatch() {
   useEffect(() => {
     (async () => {
       try {
+        if (localStorage.getItem("irys.convite")) {
+          navigate({ to: "/convite" });
+          return;
+        }
         const { data: podeCriar } = await supabase.rpc("pode_criar_agencia");
         if (podeCriar === true) {
           navigate({ to: "/primeiro-acesso" });
