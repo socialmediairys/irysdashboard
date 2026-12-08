@@ -231,6 +231,8 @@ export function classifyDecisionEvent(e: Pick<DecisionEvent, "tipo" | "detalhe">
   const ajuste = /(alteracao|ajuste|reprov|recus|rejeit)/.test(d);
   const etapa = e.tipo === "avaliacao_cliente" ? "Arte/legenda" : "Ideia";
   if (e.tipo === "ideia_aprovacao_registrada_painel") return { label: "Ideia aprovada (registrada pelo painel)", kind: "aprovacao" };
+  if (e.tipo === "ideia_retirada" || e.tipo === "producao_retirada") return { label: `${e.tipo.startsWith("ideia") ? "Ideia" : "Produção"}: retirada para revisão`, kind: "outro" };
+  if (e.tipo === "ideia_reaberta" || e.tipo === "producao_reaberta") return { label: `${e.tipo.startsWith("ideia") ? "Ideia" : "Produção"}: aprovação reaberta`, kind: "outro" };
   if (ajuste) return { label: `${etapa}: ajuste solicitado`, kind: "ajuste" };
   if (/aprovad/.test(d)) return { label: `${etapa}: aprovada pela cliente`, kind: "aprovacao" };
   return { label: `${etapa}: decisão registrada`, kind: "outro" };

@@ -29,11 +29,11 @@ function DecisionHistoryPanel() {
     queryKey: ["historico-decisoes"],
     queryFn: async () => {
       const { data, error } = await supabase.from("conteudo_eventos")
-        .select("id, conteudo_id, tipo, detalhe, created_at")
-        .in("tipo", ["avaliacao_ideia", "avaliacao_cliente", "ideia_aprovacao_registrada_painel"])
+        .select("id, conteudo_id, tipo, detalhe, created_at, conteudos(titulo, clientes(nome))")
+        .in("tipo", ["avaliacao_ideia", "avaliacao_cliente", "ideia_aprovacao_registrada_painel", "ideia_retirada", "producao_retirada", "ideia_reaberta", "producao_reaberta"])
         .order("created_at", { ascending: false }).limit(50);
       if (error) throw error;
-      return (data ?? []) as DecisionEvent[];
+      return (data ?? []) as unknown as (DecisionEvent & { conteudos: { titulo: string | null; clientes: { nome: string | null } | null } | null })[];
     },
     staleTime: 30_000,
   });
@@ -41,12 +41,13 @@ function DecisionHistoryPanel() {
   if (error) return <div className="rounded-xl border border-border bg-card p-8 text-sm text-destructive">Não foi possível carregar o histórico. Atualize a página.</div>;
   if (!data?.length) return <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">Nenhuma decisão registrada ainda.</div>;
   return <section aria-label="Histórico de decisões" className="space-y-2">
-    <p className="text-xs text-muted-foreground">Últimas 50 decisões das clientes, incluindo as anteriores à central. É só consulta: não conta como não lida.</p>
+    <p className="text-xs text-muted-foreground">Últimas 50 decisões das clientes e retiradas/reaberturas da equipe, incluindo as anteriores à central. É só consulta: não conta como não lida.</p>
     <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
       {data.map(e => { const c = classifyDecisionEvent(e); return <li key={e.id}>
         <button type="button" onClick={() => void navigate(resolveNotificationTarget({ entity_type: "conteudo", entity_id: e.conteudo_id, cliente_id: null }) as Parameters<typeof navigate>[0])} className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-3 p-4 text-left hover:bg-accent">
           <span className="min-w-0"><span className={cn("block text-sm font-medium", c.kind === "ajuste" && "text-destructive")}>{c.label}</span>
-            {e.detalhe && <span className="block truncate text-xs text-muted-foreground">{e.detalhe}</span>}</span>
+            {e.conteudos?.titulo && <span className="block truncate text-sm">{e.conteudos.titulo}</span>}
+            <span className="block truncate text-xs text-muted-foreground">{[e.conteudos?.clientes?.nome, e.detalhe].filter(Boolean).join(" · ")}</span></span>
           <span className="shrink-0 text-xs text-muted-foreground">{new Date(e.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</span>
         </button></li>; })}
     </ul></section>;
