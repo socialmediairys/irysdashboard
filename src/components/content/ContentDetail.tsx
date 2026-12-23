@@ -1,4 +1,5 @@
 import { ApprovalActions } from "./ApprovalActions";
+import { OriginalMediaDownload } from "./OriginalMediaDownload";
 import { RegisterIdeaApproval } from "./RegisterIdeaApproval";
 import { contentDragCheck } from "@/lib/kanban";
 import { statusLabel } from "@/lib/tasks";
@@ -190,6 +191,13 @@ function DetailBody({ id, onClose }: { id: string; onClose: () => void }) {
                 </div>
               )}
               {data.midias.length === 1 && <button className={btnGhost} onClick={() => delMidia(data.midias[0])}><Trash2 size={13} /> Remover mídia</button>}
+              <div className="space-y-1">
+                {data.midias.map((m, i) => <div key={m.id} className="flex min-w-0 flex-wrap items-center gap-2">
+                  <span className="text-xs text-muted-foreground">Mídia {i + 1}</span>
+                  <OriginalMediaDownload media={[m]} />
+                </div>)}
+                {data.midias.length > 1 && <OriginalMediaDownload media={data.midias} zipName={c.titulo || "carrossel"} />}
+              </div>
             </div>
           ) : (
             <button onClick={() => fileRef.current?.click()} className="flex aspect-[4/5] w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border text-[13px] text-muted-foreground hover:bg-accent/50">

@@ -36,3 +36,8 @@
 - Tema escuro (fora do escopo)
 
 - [x] Integração Reportei (métricas no workspace, Relatórios e Portal)
+
+## Downloads originais de postagens (somente código, sem publicação)
+- [x] Adicionar download individual e ZIP no detalhe administrativo
+- [x] Adicionar downloads das artes aprovadas já autorizadas no Portal
+- [x] Validar bytes, falhas, navegador e build; registrar limitações

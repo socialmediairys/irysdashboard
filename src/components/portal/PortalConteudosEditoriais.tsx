@@ -11,8 +11,10 @@ import { CONTENT_STATUS_LABEL, CONTENT_STATUS_VARIANT, cdb, fmtShort, signedUrl,
 import { cn } from "@/lib/utils";
 import { competencia, monthLabel } from "@/lib/content";
 import { MonthNav, useMonthState } from "@/components/content/MonthNav";
+import { OriginalMediaDownload } from "@/components/content/OriginalMediaDownload";
+import { canDownloadPortalMedia } from "@/lib/original-media";
 
-type VMidia = { bucket: string; storage_path: string; tipo: string; ordem: number; url?: string };
+type VMidia = { bucket: string; storage_path: string; tipo: string; ordem: number; nome_original?: string | null; url?: string };
 type Versao = { id: string; numero: number; legenda: string | null; hashtags: string | null; midias: VMidia[]; status: string; status_arte: string; status_legenda: string; enviada_em: string; retirada_em: string | null; retirada_acao: string | null };
 type Ideia = { id: string; numero: number; titulo: string; desenvolvimento: string | null; formato: string | null; status: string; comentario: string | null; enviada_em: string; avaliada_em: string | null; retirada_em: string | null; retirada_acao: string | null };
 type Item = { id: string; desenvolvimento?: string | null; status_ideia: string; ideia_versao_atual: number; ideias: Ideia[]; titulo: string; canal: string | null; formato: string | null; data_prevista: string | null; status: ContentStatus; versao_atual: number; publicacao_url: string | null; publicado_em: string | null; pipeline_mes: string | null; ordem: number | null; created_at: string; versoes: Versao[]; comentarios: Coment[]; eventos: { id: string; detalhe: string | null; tipo: string; created_at: string; autor_id: string | null }[] };
@@ -194,7 +196,7 @@ function ApprovalCard({ c, clienteId, detailLink }: { c: Item; clienteId: string
       </header>
       <div className="grid min-w-0 gap-5 p-3 sm:p-5 md:grid-cols-2">
         <div className="space-y-3">
-          <Media midias={v.midias} />
+          <Media midias={v.midias} downloads={canDownloadPortalMedia(v)} />
           {pending(c) && <Decision label="Arte" state={v.status_arte} onDecide={(d, t) => avaliar("arte", d, t)} />}
         </div>
         <div className="space-y-3">
@@ -266,13 +268,13 @@ function Conversa({ c }: { c: Item }) {
 function VersionView({ v }: { v: Versao }) {
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <Media midias={v.midias} />
+      <Media midias={v.midias} downloads={canDownloadPortalMedia(v)} />
       <div className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">{v.legenda || <span className="text-muted-foreground">Sem legenda.</span>}{v.hashtags && <div className="mt-3 text-muted-foreground">{v.hashtags}</div>}</div>
     </div>
   );
 }
 
-function Media({ midias }: { midias: VMidia[] }) {
+function Media({ midias, downloads = false }: { midias: VMidia[]; downloads?: boolean }) {
   const sorted = [...(midias ?? [])].sort((a, b) => a.ordem - b.ordem);
   const { data: urls = [] } = useQuery({
     queryKey: ["portal-midia", sorted.map((m) => `${m.bucket}/${m.storage_path}`).join("|")],
@@ -335,6 +337,10 @@ function Media({ midias }: { midias: VMidia[] }) {
         </div>
         <p className="text-center text-xs text-muted-foreground">Deslize para o lado para ver as próximas artes</p>
       </>}
+      {downloads && <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+        <OriginalMediaDownload media={[m]} />
+        {total > 1 && <OriginalMediaDownload media={sorted} zipName="carrossel" />}
+      </div>}
     </div>
   );
 }
@@ -448,7 +454,7 @@ function SimpleApproval({ c, clienteId, readOnly }: { c: Item; clienteId: string
   return <div className="space-y-5">
     {v.retirada_em && <p role="status" className="text-sm text-muted-foreground">Esta versão foi retirada para revisão. Aguarde um novo envio.</p>}
     <div className="grid min-w-0 gap-5 lg:grid-cols-2">
-      <section className="min-w-0 space-y-3"><div className="rounded-xl border border-border bg-card p-2 sm:p-3"><Media midias={v.midias}/></div>{part("arte","1. Avaliar arte")}</section>
+      <section className="min-w-0 space-y-3"><div className="rounded-xl border border-border bg-card p-2 sm:p-3"><Media midias={v.midias} downloads={canDownloadPortalMedia(v)}/></div>{part("arte","1. Avaliar arte")}</section>
       <section className="min-w-0 space-y-3"><div className="rounded-xl border border-border bg-card p-3 sm:p-5"><div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold">Legenda para Instagram</h2><span className="text-xs text-muted-foreground">Versão {v.numero}</span></div><div className="whitespace-pre-wrap text-sm leading-7">{v.legenda || <span className="text-muted-foreground">Legenda ainda não disponível.</span>}{v.hashtags && <p className="mt-4 text-muted-foreground">{v.hashtags}</p>}</div><button type="button" onClick={()=>{void navigator.clipboard.writeText([v.legenda,v.hashtags].filter(Boolean).join("\n\n")); toast.success("Legenda copiada.");}} className="mt-4 inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs"><Copy size={13}/> Copiar legenda</button></div>{part("legenda","2. Avaliar legenda")}</section>
     </div>
     {canReview && <div className="rounded-xl border border-border bg-card p-4 sm:p-5"><label htmlFor="portal-observacoes" className="text-sm font-semibold">Observações adicionais <span className="font-normal text-muted-foreground">(opcional)</span></label><textarea id="portal-observacoes" value={message} onChange={(e)=>setMessage(e.target.value)} rows={2} placeholder="Quer acrescentar alguma informação sobre a legenda?" className="mt-2 w-full rounded-lg border border-input bg-background p-3 text-sm"/><p className="mt-1 text-xs text-muted-foreground">As observações serão enviadas com a avaliação da legenda.</p><button disabled={busy || !(["arte","legenda"] as const).some((key)=>v[`status_${key}`]!=="aprovado" && !!choices[key])} onClick={send} className="mt-4 w-full rounded-lg bg-foreground px-5 py-3 text-sm font-medium text-background disabled:opacity-50">{busy ? "Enviando…" : "Enviar avaliação"}</button></div>}
